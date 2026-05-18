@@ -498,19 +498,22 @@ PRO SIDEBAR
 ========================= */
 
 .sidebar{
-width:255px;
-min-width:255px;
-background:#0a0a14;
-border-right:1px solid #18182a;
+  width:280px;
+height:100vh;
+background:#0f0f13;
+border-right:1px solid rgba(255,255,255,0.06);
 display:flex;
 flex-direction:column;
-height:100vh;
-transition:transform .35s cubic-bezier(.4,0,.2,1);
-z-index:200;
-flex-shrink:0;
+padding:18px;
 position:fixed;
 left:0;
 top:0;
+z-index:999;
+
+overflow-y:auto;
+overflow-x:hidden;
+-webkit-overflow-scrolling:touch;
+
 }
 
 .sidebar-logo{
