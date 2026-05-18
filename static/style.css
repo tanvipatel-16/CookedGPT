@@ -163,8 +163,12 @@ body.chat-page{overflow:hidden;height:100vh;}
 .sidebar{width:255px;min-width:255px;background:#0a0a14;border-right:1px solid #18182a;display:flex;flex-direction:column;height:100vh;transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:200;flex-shrink:0;position:relative;}
 .sidebar.collapsed{transform:translateX(-100%);}
 @media(max-width:768px){
+  .chat-main{margin-left:0;}
   .sidebar{position:fixed;left:0;top:0;height:100vh;}
   .sidebar.collapsed{transform:translateX(-100%);}
+  .sidebar.open{
+transform:translateX(0);
+}
 }
 .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:190;backdrop-filter:blur(3px);}
 .sidebar-overlay.show{display:block;}
@@ -207,7 +211,15 @@ body.chat-page{overflow:hidden;height:100vh;}
 .user-settings:hover{color:#a855f7;}
 
 /* CHAT MAIN */
-.chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;transition:margin-left .35s cubic-bezier(.4,0,.2,1);}
+.chat-main{
+flex:1;
+display:flex;
+flex-direction:column;
+overflow:hidden;
+min-width:0;
+transition:margin-left .35s cubic-bezier(.4,0,.2,1);
+margin-left:255px;
+}
 
 /* TOPBAR */
 .chat-topbar{display:flex;align-items:center;justify-content:space-between;padding:.75rem clamp(.8rem,1.5vw,1.5rem);border-bottom:1px solid #18182a;background:rgba(7,7,14,.97);flex-shrink:0;gap:.8rem;}
@@ -486,17 +498,19 @@ PRO SIDEBAR
 ========================= */
 
 .sidebar{
-width:280px;
-height:100vh;
-background:#0f0f13;
-border-right:1px solid rgba(255,255,255,0.06);
+width:255px;
+min-width:255px;
+background:#0a0a14;
+border-right:1px solid #18182a;
 display:flex;
 flex-direction:column;
-padding:18px;
+height:100vh;
+transition:transform .35s cubic-bezier(.4,0,.2,1);
+z-index:200;
+flex-shrink:0;
 position:fixed;
 left:0;
 top:0;
-z-index:999;
 }
 
 .sidebar-logo{
@@ -647,55 +661,3 @@ max-width:300px;
 }
 
 } 
-/* Sidebar toggle behavior */
-.sidebar {
-  position: fixed;
-  left: 0;
-  top: 0;
-  height: 100vh;
-  z-index: 1000;
-  transform: translateX(-100%);  /* Hidden by default */
-  transition: transform 0.3s ease;
-}
-
-.sidebar.open {
-  transform: translateX(0);      /* Visible when toggled */
-}
-
-/* Overlay behind sidebar */
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 999;
-}
-
-.sidebar-overlay.active {
-  display: block;
-}
-
-/* Hamburger button */
-.hamburger-btn {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 1001;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 24px;
-  cursor: pointer;
-}
-
-/* Close button inside sidebar */
-.sidebar-close-btn {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 20px;
-  cursor: pointer;
-}
