@@ -758,3 +758,26 @@ width:4px;
 background:#7c3aed;
 border-radius:10px;
 }
+/* FINAL MOBILE SIDEBAR FIX */
+
+.sidebar{
+display:flex;
+flex-direction:column;
+overflow-y:auto !important;
+-webkit-overflow-scrolling:touch;
+}
+
+.chat-history-list{
+flex:1;
+min-height:0;
+overflow-y:auto;
+}
+
+@media(max-width:768px){
+
+.sidebar{
+height:100dvh;
+padding-bottom:80px;
+}
+
+}
