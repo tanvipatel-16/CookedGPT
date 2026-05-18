@@ -283,12 +283,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (path === '/moods' || path.includes('index')) initMoods();
   else if (path.includes('chat')) initChat();
 }); 
-<script>
 function toggleSidebar() {
   const sidebar = document.querySelector('.sidebar');
   const overlay = document.getElementById('sidebar-overlay');
   sidebar.classList.toggle('open');
   overlay.classList.toggle('active');
 }
-</script>
-</body>
