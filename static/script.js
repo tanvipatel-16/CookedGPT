@@ -172,27 +172,20 @@ function initChat() {
   if (inputEl) inputEl.placeholder = `Say something to ${mood.name.charAt(0)+mood.name.slice(1).toLowerCase()}...`;
 
   // Sidebar toggle
-  const sidebar = document.getElementById('sidebar');
-  const overlay = document.getElementById('sidebar-overlay');
-  const toggleBtn = document.getElementById('sidebar-toggle');
-  let sidebarOpen = window.innerWidth > 768;
+  const sidebar = document.querySelector('.sidebar');
+const toggleBtn = document.getElementById('sidebar-toggle');
 
-  function setSidebar(open) {
-    sidebarOpen = open;
-    if (sidebar) sidebar.classList.toggle('collapsed', !open);
-    if (overlay) overlay.classList.toggle('show', open && window.innerWidth <= 768);
-    if (toggleBtn) toggleBtn.textContent = open ? '✕' : '☰';
+if (toggleBtn && sidebar) {
+
+  // mobile default hidden
+  if (window.innerWidth <= 768) {
+    sidebar.classList.add('collapsed');
   }
 
-  // Start collapsed on mobile
-  if (window.innerWidth <= 768) setSidebar(false);
-
-  if (toggleBtn) toggleBtn.addEventListener('click', () => setSidebar(!sidebarOpen));
-  if (overlay) overlay.addEventListener('click', () => setSidebar(false));
-
-  window.addEventListener('resize', () => {
-    if (window.innerWidth > 768) { if(overlay) overlay.classList.remove('show'); }
+  toggleBtn.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
   });
+}
 
   // Quick prompts
   document.querySelectorAll('.quick-btn').forEach(btn => {
