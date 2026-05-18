@@ -282,4 +282,4 @@ document.addEventListener('DOMContentLoaded', () => {
   const path = window.location.pathname;
   if (path === '/moods' || path.includes('index')) initMoods();
   else if (path.includes('chat')) initChat();
-});  
+}); 
