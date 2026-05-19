@@ -202,24 +202,15 @@ def moods():
 
 @app.route("/chat")
 def chat():
-
     if "user" not in session:
-    return redirect("/?login_required=1")
-
+        return redirect("/?login_required=1")
     mood = request.args.get("mood", "savage")
-
     intensity = request.args.get("intensity", "7")
-
     return render_template(
-
         "chat.html",
-
         mood=mood,
-
         intensity=intensity,
-
         user=session["user"]
-
     )
 
 @app.route("/signup", methods=["POST"])
