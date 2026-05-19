@@ -6,11 +6,11 @@ from groq import Groq
 
 app = Flask(__name__)
 
-app.secret_key = "cookedgptsecret"
-app.config["SESSION_PERMANENT"] = False
-
+app.secret_key = os.environ.get("SECRET_KEY", "cookedgptsecret_fallback_2024")
+app.config["SESSION_PERMANENT"] = True
 app.config["SESSION_TYPE"] = "filesystem"
-
+app.config["SESSION_FILE_DIR"] = "/tmp/flask_sessions"
+app.config["SESSION_USE_SIGNER"] = True
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///cookedgpt.db"
 
 db = SQLAlchemy(app)
@@ -204,8 +204,7 @@ def moods():
 def chat():
 
     if "user" not in session:
-
-        return redirect("/")
+    return redirect("/?login_required=1")
 
     mood = request.args.get("mood", "savage")
 
