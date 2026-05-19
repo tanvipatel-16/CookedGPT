@@ -421,22 +421,41 @@ if(signupBtn){
 
 
 // ===== KEEP LOGIN STATE =====
+async function checkLoginState() {
+    const savedUser = localStorage.getItem("cookedUser");
 
-const savedUser =
-localStorage.getItem("cookedUser");
-
-if(savedUser){
-
-    if(loginBtn)
-        loginBtn.style.display = "none";
-
-    if(signupBtn)
-        signupBtn.style.display = "none";
-
-    if(profileMini)
-        profileMini.classList.remove("hidden");
-
+    if (savedUser) {
+        // Verify session is still valid on server
+        try {
+            const res = await fetch("/chat", { method: "GET", redirect: "manual" });
+            // If server redirects away, session is gone — clear local storage
+            if (res.type === "opaqueredirect" || res.redirected || res.url.includes("login_required")) {
+                localStorage.removeItem("cookedUser");
+                showLoggedOut();
+                return;
+            }
+        } catch(e) {}
+        showLoggedIn(savedUser);
+    } else {
+        showLoggedOut();
+    }
 }
+
+function showLoggedIn(email) {
+    if (loginBtn) loginBtn.style.display = "none";
+    if (signupBtn) signupBtn.style.display = "none";
+    if (profileMini) profileMini.classList.remove("hidden");
+    const nameEl = document.getElementById("loggedUserName");
+    if (nameEl) nameEl.textContent = email;
+}
+
+function showLoggedOut() {
+    if (loginBtn) loginBtn.style.display = "inline-flex";
+    if (signupBtn) signupBtn.style.display = "inline-flex";
+    if (profileMini) profileMini.classList.add("hidden");
+}
+
+checkLoginState();
 
 </script>
 </body>
