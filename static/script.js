@@ -446,27 +446,28 @@ document.addEventListener('DOMContentLoaded', () => {
     window.speechSynthesis.speak(utter);
   }
 })();
-const logoutBtn = document.querySelector(".logout-btn");
+document.addEventListener("DOMContentLoaded", () => {
 
-if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-        await fetch("/logout");
-        localStorage.removeItem("cookedUser");  // ← clears local login state
-        window.location.href = "/";
-    });
-}
+    const logoutBtn = document.querySelector(".logout-btn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", async () => {
+            await fetch("/logout");
+            localStorage.removeItem("cookedUser");
+            window.location.href = "/";
+        });
+    }
 
-// ===== NEW CHAT BUTTON =====
-const newChatBtn = document.getElementById("newChat");
+    const newChatBtn = document.getElementById("newChat");
+    if (newChatBtn) {
+        newChatBtn.addEventListener("click", () => {
+            const params = new URLSearchParams(window.location.search);
+            const mood = params.get("mood") || "savage";
+            const intensity = params.get("intensity") || "7";
+            window.location.href = `/chat?mood=${mood}&intensity=${intensity}`;
+        });
+    }
 
-if (newChatBtn) {
-    newChatBtn.addEventListener("click", () => {
-        const params = new URLSearchParams(window.location.search);
-        const mood = params.get("mood") || "savage";
-        const intensity = params.get("intensity") || "7";
-        window.location.href = `/chat?mood=${mood}&intensity=${intensity}`;
-    });
-}
+});
 // ===== LOGIN UI =====
 
 document.addEventListener("DOMContentLoaded", () => {
