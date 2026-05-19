@@ -276,3 +276,63 @@ document.addEventListener('DOMContentLoaded', () => {
   if (path === '/moods' || path.includes('index')) initMoods();
   else if (path.includes('chat')) initChat();
 }); 
+// ===== MIC / SPEECH-TO-TEXT =====
+(function () {
+  const micBtn = document.getElementById('mic-btn');
+  const chatInput = document.getElementById('chat-input');
+
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    if (micBtn) {
+      micBtn.addEventListener('click', function () {
+        alert("Voice input isn't supported in this browser. Try Chrome or Edge.");
+      });
+    }
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+  recognition.continuous = false;
+
+  let isListening = false;
+
+  micBtn.addEventListener('click', function () {
+    if (isListening) {
+      recognition.stop();
+    } else {
+      recognition.start();
+    }
+  });
+
+  recognition.onstart = function () {
+    isListening = true;
+    micBtn.classList.add('recording');
+  };
+
+  recognition.onend = function () {
+    isListening = false;
+    micBtn.classList.remove('recording');
+  };
+
+  recognition.onresult = function (event) {
+    const transcript = event.results[0][0].transcript;
+    chatInput.value = transcript;
+    chatInput.dispatchEvent(new Event('input', { bubbles: true }));
+    chatInput.focus();
+  };
+
+  recognition.onerror = function (event) {
+    isListening = false;
+    micBtn.classList.remove('recording');
+    if (event.error === 'not-allowed') {
+      alert('Microphone access denied. Please allow mic permission and try again.');
+    } else if (event.error !== 'aborted') {
+      console.warn('Speech error:', event.error);
+    }
+  };
+})();
