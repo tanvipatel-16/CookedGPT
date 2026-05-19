@@ -416,3 +416,20 @@ document.addEventListener('DOMContentLoaded', () => {
     window.speechSynthesis.speak(utter);
   }
 })();
+const logoutBtn =
+document.querySelector(".logout-btn");
+
+if(logoutBtn){
+
+    logoutBtn.addEventListener(
+        "click",
+        async () => {
+
+            await fetch("/logout");
+
+            window.location.href = "/";
+
+        }
+    );
+
+}
