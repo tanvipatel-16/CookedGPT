@@ -463,18 +463,6 @@ if(logoutBtn){
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  const cookedUser =
-  localStorage.getItem("cookedUser");
-
-  const loginBtn =
-  document.getElementById("loginBtn");
-
-  const signupBtn =
-  document.getElementById("signupBtn");
-
-  const profileMini =
-  document.getElementById("profileMini");
-
   // USER LOGGED IN
   if(cookedUser){
 
