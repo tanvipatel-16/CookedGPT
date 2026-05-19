@@ -1,15 +1,20 @@
 import os
 from flask import Flask, render_template, request, jsonify, session, redirect
+from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from groq import Groq
 
 app = Flask(__name__)
 
 app.secret_key = "cookedgptsecret"
+app.config["SESSION_PERMANENT"] = False
+
+app.config["SESSION_TYPE"] = "filesystem"
 
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///cookedgpt.db"
 
 db = SQLAlchemy(app)
+Session(app)
 class User(db.Model):
 
     id = db.Column(
