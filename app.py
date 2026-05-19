@@ -1,8 +1,55 @@
 import os
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, session, redirect
+from flask_sqlalchemy import SQLAlchemy
 from groq import Groq
 
 app = Flask(__name__)
+
+app.secret_key = "cookedgptsecret"
+
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///cookedgpt.db"
+
+db = SQLAlchemy(app)
+class User(db.Model):
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    email = db.Column(
+        db.String(120),
+        unique=True,
+        nullable=False
+    )
+
+    password = db.Column(
+        db.String(120),
+        nullable=False
+    )
+
+
+class Chat(db.Model):
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    user_email = db.Column(
+        db.String(120),
+        nullable=False
+    )
+
+    title = db.Column(
+        db.String(200),
+        nullable=False
+    )
+
+    messages = db.Column(
+        db.Text,
+        nullable=False
+    )
 
 client = Groq(
     api_key=os.environ.get("GROQ_API_KEY")
@@ -148,18 +195,116 @@ def landing():
 def moods():
     return render_template("index.html")
 
-
 @app.route("/chat")
 def chat():
+
+    if "user" not in session:
+
+        return redirect("/")
+
     mood = request.args.get("mood", "savage")
+
     intensity = request.args.get("intensity", "7")
 
     return render_template(
+
         "chat.html",
+
         mood=mood,
-        intensity=intensity
+
+        intensity=intensity,
+
+        user=session["user"]
+
     )
 
+@app.route("/signup", methods=["POST"])
+def signup():
+
+    data = request.get_json()
+
+    email = data["email"]
+
+    password = data["password"]
+
+    existing_user = User.query.filter_by(
+        email=email
+    ).first()
+
+    if existing_user:
+
+        return jsonify({
+
+            "success": False,
+
+            "message": "User already exists"
+
+        })
+
+    new_user = User(
+
+        email=email,
+
+        password=password
+
+    )
+
+    db.session.add(new_user)
+
+    db.session.commit()
+
+    session["user"] = email
+
+    return jsonify({
+
+        "success": True,
+
+        "email": email
+
+    })
+@app.route("/login", methods=["POST"])
+def login():
+
+    data = request.get_json()
+
+    email = data["email"]
+
+    password = data["password"]
+
+    user = User.query.filter_by(
+        email=email,
+        password=password
+    ).first()
+
+    if not user:
+
+        return jsonify({
+
+            "success": False,
+
+            "message": "Invalid email or password"
+
+        })
+
+    session["user"] = email
+
+    return jsonify({
+
+        "success": True,
+
+        "email": email
+
+    })
+@app.route("/logout")
+def logout():
+
+    session.pop("user", None)
+
+    return jsonify({
+
+        "success": True
+
+    })
 
 @app.route("/privacy")
 def privacy():
@@ -239,10 +384,18 @@ def chat_message():
 
 if __name__ == "__main__":
 
+    with app.app_context():
+
+        db.create_all()
+
     port = int(os.environ.get("PORT", 5000))
 
     app.run(
+
         host="0.0.0.0",
+
         port=port,
+
         debug=False
+
     )
