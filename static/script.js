@@ -131,15 +131,41 @@ function initMoods() {
     });
   }
 
-  if (beginBtn) {
-    beginBtn.addEventListener('click', (e) => {
-      spawnParticles(e.clientX, e.clientY);
-      playSelect();
-      setTimeout(() => {
-        window.location.href = `/chat?mood=${selectedMood}&intensity=${intensity}`;
-      }, 300);
-    });
-  }
+ if (beginBtn) {
+
+  beginBtn.addEventListener('click', (e) => {
+
+    const loggedInUser =
+    localStorage.getItem("cookedUser");
+
+    // NOT LOGGED IN
+    if(!loggedInUser){
+
+      alert(
+        "Login first to start getting cooked 🔥"
+      );
+
+      return;
+
+    }
+
+    spawnParticles(
+      e.clientX,
+      e.clientY
+    );
+
+    playSelect();
+
+    setTimeout(() => {
+
+      window.location.href =
+      `/chat?mood=${selectedMood}&intensity=${intensity}`;
+
+    }, 300);
+
+  });
+
+}
 
   selectMood('savage', false);
   updateSlider(intensity);
@@ -431,5 +457,31 @@ if(logoutBtn){
 
         }
     );
+
+}
+// ===== LOGIN UI =====
+
+const cookedUser =
+localStorage.getItem("cookedUser");
+
+const loginBtn =
+document.getElementById("loginBtn");
+
+const signupBtn =
+document.getElementById("signupBtn");
+
+const profileMini =
+document.getElementById("profileMini");
+
+if(cookedUser){
+
+  if(loginBtn)
+    loginBtn.style.display = "none";
+
+  if(signupBtn)
+    signupBtn.style.display = "none";
+
+  if(profileMini)
+    profileMini.classList.remove("hidden");
 
 }
