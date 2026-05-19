@@ -312,6 +312,12 @@ document.getElementById("loginBtn");
 const signupBtn =
 document.getElementById("signupBtn");
 
+const profileMini =
+document.getElementById("profileMini");
+
+
+// ===== AUTH FUNCTION =====
+
 async function authUser(type){
 
     const email =
@@ -324,110 +330,113 @@ async function authUser(type){
 
     if(!password) return;
 
-    const response = await fetch(
+    try{
 
-        "/" + type,
+        const response = await fetch(
+            "/" + type,
+            {
+                method: "POST",
 
-        {
+                headers:{
+                    "Content-Type":"application/json"
+                },
 
-            method:"POST",
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            }
+        );
 
-            headers:{
-                "Content-Type":"application/json"
-            },
+        const data = await response.json();
 
-            body:JSON.stringify({
+        // SUCCESS
+        if(data.success){
 
-                email:email,
+            localStorage.setItem(
+                "cookedUser",
+                email
+            );
 
-                password:password
+            if(loginBtn)
+                loginBtn.style.display = "none";
 
-            })
+            if(signupBtn)
+                signupBtn.style.display = "none";
+
+            if(profileMini)
+                profileMini.classList.remove("hidden");
+
+            alert(
+                "Successfully logged in 🔥"
+            );
+
+            window.location.href =
+            "/moods";
+        }
+
+        // FAILED
+        else{
+
+            alert(
+                data.message || "Login failed"
+            );
 
         }
 
-    );
- const data = await response.json();
+    }
 
-if(data.success){
+    catch(error){
 
-    localStorage.setItem(
-        "cookedUser",
-        email
-    );
+        console.log(error);
 
-    document.getElementById(
-        "loginBtn"
-    ).style.display = "none";
-
-    document.getElementById(
-        "signupBtn"
-    ).style.display = "none";
-
-    document.getElementById(
-        "profileMini"
-    ).classList.remove("hidden");
-
-    alert(
-        "Successfully logged in. Now you can chat 🔥"
-    );
-
-    window.location.href =
-    "/moods";
-
-}
-
-else{
-
-    alert(data.message);
-
-}
-
-}
-
-loginBtn.addEventListener(
-    "click",
-    () => authUser("login")
-);
-
-signupBtn.addEventListener(
-    "click",
-    () => authUser("signup")
-);
-    
-</script>
-  <script>
-
-window.addEventListener("load", () => {
-
-    const savedUser =
-    localStorage.getItem("cookedUser");
-
-    console.log("Saved User:", savedUser);
-
-    if(savedUser){
-
-        const loginBtn =
-        document.getElementById("loginBtn");
-
-        const signupBtn =
-        document.getElementById("signupBtn");
-
-        const profileMini =
-        document.getElementById("profileMini");
-
-        if(loginBtn)
-            loginBtn.style.display = "none";
-
-        if(signupBtn)
-            signupBtn.style.display = "none";
-
-        if(profileMini)
-            profileMini.classList.remove("hidden");
+        alert(
+            "Server error. Try again."
+        );
 
     }
 
-});
+}
+
+
+// ===== BUTTON EVENTS =====
+
+if(loginBtn){
+
+    loginBtn.addEventListener(
+        "click",
+        () => authUser("login")
+    );
+
+}
+
+if(signupBtn){
+
+    signupBtn.addEventListener(
+        "click",
+        () => authUser("signup")
+    );
+
+}
+
+
+// ===== KEEP LOGIN STATE =====
+
+const savedUser =
+localStorage.getItem("cookedUser");
+
+if(savedUser){
+
+    if(loginBtn)
+        loginBtn.style.display = "none";
+
+    if(signupBtn)
+        signupBtn.style.display = "none";
+
+    if(profileMini)
+        profileMini.classList.remove("hidden");
+
+}
 
 </script>
 </body>
