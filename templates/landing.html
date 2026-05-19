@@ -347,44 +347,41 @@ async function authUser(type){
         }
 
     );
+ const data = await response.json();
 
-    const data = await response.json();
-    if(data.success){
+if(data.success){
 
-        document.getElementById(
-            "loginBtn"
-        ).style.display = "none";
+    localStorage.setItem(
+        "cookedUser",
+        email
+    );
 
-        document.getElementById(
-            "signupBtn"
-        ).style.display = "none";
+    document.getElementById(
+        "loginBtn"
+    ).style.display = "none";
 
-        document.getElementById(
-            "profileMini"
-        ).classList.remove("hidden");
+    document.getElementById(
+        "signupBtn"
+    ).style.display = "none";
 
-        alert(
-            type === "login"
-            ? "Login successful"
-            : "Signup successful"
-        );
-    
+    document.getElementById(
+        "profileMini"
+    ).classList.remove("hidden");
 
-        localStorage.setItem(
-            "cookedUser",
-            email
-        );
+    alert(
+        "Successfully logged in. Now you can chat 🔥"
+    );
 
-        window.location.href =
-        "/moods";
+    window.location.href =
+    "/moods";
 
-    }
+}
 
-    else{
+else{
 
-        alert(data.message);
+    alert(data.message);
 
-    }
+}
 
 }
 
@@ -397,6 +394,7 @@ signupBtn.addEventListener(
     "click",
     () => authUser("signup")
 );
+
 const savedUser =
 localStorage.getItem("cookedUser");
 
@@ -415,6 +413,7 @@ if(savedUser){
     ).classList.remove("hidden");
 
 }
+    
 </script>
 </body>
 </html>
