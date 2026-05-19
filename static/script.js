@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  const recognition = new SpeechRecognition();
+  var recognition = new SpeechRecognition();
   recognition.lang = 'en-US';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -335,4 +335,84 @@ document.addEventListener('DOMContentLoaded', () => {
       console.warn('Speech error:', event.error);
     }
   };
+})();
+// ===== AI VOICE REPLY (mic-triggered only) =====
+(function () {
+  let micUsed = false;
+
+  // Hook into existing mic result to flag mic was used
+  const _orig = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!_orig) return;
+
+  // Flag mic was used when transcript is placed in input
+  const chatInput = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  // Watch for mic filling the input — set flag
+  const origRecResult = recognition && recognition.onresult;
+  if (typeof recognition !== 'undefined') {
+    const _prevOnResult = recognition.onresult;
+    recognition.onresult = function (event) {
+      micUsed = true;                // flag: this send came from mic
+      if (_prevOnResult) _prevOnResult.call(this, event);
+    };
+  }
+
+  // Intercept send button to know if mic was used
+  if (sendBtn) {
+    sendBtn.addEventListener('click', function () {
+      if (!micUsed) return;
+      micUsed = false;               // reset for next message
+      waitAndSpeak();
+    }, true);                        // capture phase — fires before existing listener
+  }
+
+  // Also handle Enter key
+  if (chatInput) {
+    chatInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && micUsed) {
+        micUsed = false;
+        waitAndSpeak();
+      }
+    }, true);
+  }
+
+  function waitAndSpeak() {
+    // Wait for AI reply to appear in DOM, then speak it
+    const observer = new MutationObserver(function (mutations) {
+      for (const mutation of mutations) {
+        for (const node of mutation.addedNodes) {
+          if (!node.querySelector) continue;
+          const bubble = node.querySelector('.msg-text') || 
+                         (node.classList && node.classList.contains('msg-text') ? node : null);
+          if (bubble) {
+            const text = bubble.innerText || bubble.textContent;
+            if (text && text.trim().length > 0) {
+              observer.disconnect();
+              speakText(text.trim());
+              return;
+            }
+          }
+        }
+      }
+    });
+
+    const msgContainer = document.getElementById('chat-messages');
+    if (msgContainer) {
+      observer.observe(msgContainer, { childList: true, subtree: true });
+      // Safety timeout — disconnect after 15s if no reply appears
+      setTimeout(() => observer.disconnect(), 15000);
+    }
+  }
+
+  function speakText(text) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();         // stop any previous speech
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.volume = 1;
+    window.speechSynthesis.speak(utter);
+  }
 })();
