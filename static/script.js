@@ -461,27 +461,46 @@ if(logoutBtn){
 }
 // ===== LOGIN UI =====
 
-const cookedUser =
-localStorage.getItem("cookedUser");
+document.addEventListener("DOMContentLoaded", () => {
 
-const loginBtn =
-document.getElementById("loginBtn");
+  const cookedUser =
+  localStorage.getItem("cookedUser");
 
-const signupBtn =
-document.getElementById("signupBtn");
+  const loginBtn =
+  document.getElementById("loginBtn");
 
-const profileMini =
-document.getElementById("profileMini");
+  const signupBtn =
+  document.getElementById("signupBtn");
 
-if(cookedUser){
+  const profileMini =
+  document.getElementById("profileMini");
 
-  if(loginBtn)
-    loginBtn.style.display = "none";
+  // USER LOGGED IN
+  if(cookedUser){
 
-  if(signupBtn)
-    signupBtn.style.display = "none";
+    if(loginBtn)
+      loginBtn.style.display = "none";
 
-  if(profileMini)
-    profileMini.classList.remove("hidden");
+    if(signupBtn)
+      signupBtn.style.display = "none";
 
-}
+    if(profileMini)
+      profileMini.classList.remove("hidden");
+
+  }
+
+  // USER NOT LOGGED IN
+  else{
+
+    if(loginBtn)
+      loginBtn.style.display = "inline-flex";
+
+    if(signupBtn)
+      signupBtn.style.display = "inline-flex";
+
+    if(profileMini)
+      profileMini.classList.add("hidden");
+
+  }
+
+});
