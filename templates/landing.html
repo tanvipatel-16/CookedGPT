@@ -394,26 +394,41 @@ signupBtn.addEventListener(
     "click",
     () => authUser("signup")
 );
-
-const savedUser =
-localStorage.getItem("cookedUser");
-
-if(savedUser){
-
-    document.getElementById(
-        "loginBtn"
-    ).style.display = "none";
-
-    document.getElementById(
-        "signupBtn"
-    ).style.display = "none";
-
-    document.getElementById(
-        "profileMini"
-    ).classList.remove("hidden");
-
-}
     
+</script>
+  <script>
+
+window.addEventListener("load", () => {
+
+    const savedUser =
+    localStorage.getItem("cookedUser");
+
+    console.log("Saved User:", savedUser);
+
+    if(savedUser){
+
+        const loginBtn =
+        document.getElementById("loginBtn");
+
+        const signupBtn =
+        document.getElementById("signupBtn");
+
+        const profileMini =
+        document.getElementById("profileMini");
+
+        if(loginBtn)
+            loginBtn.style.display = "none";
+
+        if(signupBtn)
+            signupBtn.style.display = "none";
+
+        if(profileMini)
+            profileMini.classList.remove("hidden");
+
+    }
+
+});
+
 </script>
 </body>
 </html>
