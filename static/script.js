@@ -319,13 +319,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  var recognition = new SpeechRecognition();
-  recognition.lang = 'en-US';
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-  recognition.continuous = false;
+ var recognition = new SpeechRecognition();
+ recognition.lang = 'en-US';
+ recognition.interimResults = false;
+ recognition.maxAlternatives = 1;
+ recognition.continuous = false;
 
-  let isListening = false;
+ let isListening = false;
+
+ if(!micBtn || !chatInput){
+  return;
+} 
 
   micBtn.addEventListener('click', function () {
     if (isListening) {
