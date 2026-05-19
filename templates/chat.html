@@ -34,22 +34,28 @@
   </div>
 
   <!-- PROFILE -->
+<div class="sidebar-profile">
 
-  <div class="sidebar-profile">
+    <div id="userCircle">
 
-    <img
-      src="https://i.imgur.com/HeIi0wU.png"
-      alt="profile"
-      id="userPhoto"
-    >
+        {{ user[0].upper() }}
 
-    <div>
-      <h4 id="userName">Guest User</h4>
-      <p>emotionally unstable</p>
     </div>
 
-  </div>
+    <div>
 
+      <h4 id="userName">
+
+        {{ user }}
+
+      </h4>
+
+      <p>emotionally unstable</p>
+
+    </div>
+
+</div>
+  
   <!-- NEW COOK -->
 
   <button id="newChat" class="new-cook-btn">
