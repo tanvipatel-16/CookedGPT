@@ -1,30 +1,38 @@
 from flask_sqlalchemy import SQLAlchemy
-from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
 
 db = SQLAlchemy()
 
-class User(UserMixin, db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+class User(db.Model):
+    __tablename__ = 'users'
+    id            = db.Column(db.Integer, primary_key=True)
+    email         = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(256), nullable=True)   # None for Google users
+    name          = db.Column(db.String(120), nullable=True)
+    avatar        = db.Column(db.String(500), nullable=True)
+    google_id     = db.Column(db.String(120), unique=True, nullable=True)
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
 
-    username = db.Column(db.String(100), unique=True, nullable=False)
-
-    email = db.Column(db.String(120), unique=True, nullable=False)
-
-    password_hash = db.Column(db.String(200), nullable=False)
-
-    def set_password(self, password):
-        self.password_hash = generate_password_hash(password)
-
-    def check_password(self, password):
-        return check_password_hash(self.password_hash, password)
+    sessions = db.relationship('ChatSession', backref='user', lazy=True, cascade='all, delete-orphan')
 
 
-class Chat(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
+class ChatSession(db.Model):
+    __tablename__ = 'chat_sessions'
+    id         = db.Column(db.Integer, primary_key=True)
+    user_id    = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    mood       = db.Column(db.String(50), nullable=False, default='savage')
+    intensity  = db.Column(db.Integer, nullable=False, default=7)
+    title      = db.Column(db.String(200), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    messages = db.relationship('ChatMessage', backref='session', lazy=True, cascade='all, delete-orphan')
 
-    title = db.Column(db.String(200))
 
-    messages = db.Column(db.Text) 
+class ChatMessage(db.Model):
+    __tablename__ = 'chat_messages'
+    id           = db.Column(db.Integer, primary_key=True)
+    session_id   = db.Column(db.Integer, db.ForeignKey('chat_sessions.id'), nullable=False)
+    role         = db.Column(db.String(10), nullable=False)   # 'user' or 'ai'
+    content      = db.Column(db.Text, nullable=False)
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
