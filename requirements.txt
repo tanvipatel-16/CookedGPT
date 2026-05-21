@@ -1,6 +1,8 @@
 flask
+flask-session
+flask-sqlalchemy
+flask-dance
+werkzeug
 groq
 gunicorn
-markdown
-flask_sqlalchemy
-Flask-Session
+requests
