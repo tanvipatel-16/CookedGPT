@@ -1,15 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-X5FWYF7L55"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-
   gtag('config', 'G-X5FWYF7L55');
-</script> 
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CookedGPT — Chat</title>
@@ -17,83 +15,40 @@
 <style>body{overflow:hidden;height:100vh;}</style>
 </head>
 <body class="chat-page">
-  
+
 <div class="chat-layout">
 
   <!-- SIDEBAR -->
-  <div class="sidebar">
+  <div class="sidebar" id="sidebar">
 
-  <!-- TOP LOGO -->
-
-  <div class="sidebar-logo">
-
-    <div class="logo-icon">C</div>
-
-    <span>COOKEDGPT</span>
-
-  </div>
-
-  <!-- PROFILE -->
-<div class="sidebar-profile">
-
-    <div id="userCircle">
-
-        {{ user[0].upper() }}
-
+    <div class="sidebar-logo">
+      <div class="logo-icon">C</div>
+      <span>COOKEDGPT</span>
+      <button class="sidebar-close-btn" id="sidebarClose">✕</button>
     </div>
 
-    <div>
-
-      <h4 id="userName">
-
-        {{ user }}
-
-      </h4>
-
-      <p>emotionally unstable</p>
-
+    <div class="sidebar-profile">
+      <img src="{{ user.avatar or 'https://i.imgur.com/HeIi0wU.png' }}" alt="profile" id="userPhoto">
+      <div>
+        <h4 id="userName">{{ user.name or user.email.split('@')[0] }}</h4>
+        <p>emotionally unstable</p>
+      </div>
     </div>
 
-</div>
-  
-  <!-- NEW COOK -->
+    <button id="newChat" class="new-cook-btn">+ New Cook</button>
 
-  <button id="newChat" class="new-cook-btn">
-    + New Cook
-  </button>
+    <div class="search-wrap">
+      <input type="text" placeholder="Search chats..." class="search-history" id="searchHistory">
+    </div>
 
-  <!-- SEARCH -->
+    <div class="chat-history-list" id="chatHistory">
+      <div class="history-loading">Loading chats...</div>
+    </div>
 
-  <div class="search-wrap">
-
-    <input
-      type="text"
-      placeholder="Search chats..."
-      class="search-history"
-    >
+    <a href="/moods" class="switch-mood-btn">Switch Mood</a>
+    <a href="/logout" class="logout-btn">Logout</a>
 
   </div>
-
-  <!-- CHAT HISTORY -->
-
-  <div class="chat-history-list" id="chatHistory">
-
-  </div>
-
-  <!-- SWITCH MOOD -->
-
-  <a href="/moods" class="switch-mood-btn">
-    Switch Mood
-  </a>
-
-  <!-- LOGOUT -->
-
-  <button class="logout-btn">
-    Logout
-  </button>
-
-</div>
-   
 
   <!-- MAIN CHAT -->
   <main class="chat-main">
@@ -111,7 +66,6 @@
           </div>
         </div>
       </div>
-      
     </div>
 
     <div class="chat-messages" id="chat-messages">
@@ -141,39 +95,31 @@
       <div class="input-box">
         <input type="text" class="chat-text-input" id="chat-input" placeholder="spill the drama..." autocomplete="off">
         <button class="btn-send" id="send-btn">➤</button>
-<button class="btn-mic" id="mic-btn" type="button" title="Voice input">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-    <path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm6.364 9.364a.75.75 0 0 1 .75.75 7 7 0 0 1-14 0 .75.75 0 0 1 1.5 0 5.5 5.5 0 0 0 11 0 .75.75 0 0 1 .75-.75zM11.25 19.5v2.25a.75.75 0 0 0 1.5 0V19.5a.75.75 0 0 0-1.5 0z"/>
-  </svg>
-</button>
+        <button class="btn-mic" id="mic-btn" type="button" title="Voice input">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+            <path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm6.364 9.364a.75.75 0 0 1 .75.75 7 7 0 0 1-14 0 .75.75 0 0 1 1.5 0 5.5 5.5 0 0 0 11 0 .75.75 0 0 1 .75-.75zM11.25 19.5v2.25a.75.75 0 0 0 1.5 0V19.5a.75.75 0 0 0-1.5 0z"/>
+          </svg>
+        </button>
       </div>
       <div class="chat-disclaimer" style="font-family:'Space Mono',monospace;">✦ COOKEDGPT MAY PRODUCE DEVASTATINGLY ACCURATE OUTPUT</div>
     </div>
   </main>
 </div>
 
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
 <script src="{{ url_for('static', filename='script.js') }}"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-  const p = new URLSearchParams(window.location.search);
-  const mk = p.get('mood') || 'savage';
-  const EMOJIS = {diva:'👑',savage:'🔥',sigma:'😶','indian-parents':'🪔',pookie:'🩷',iced:'🧊'};
-  const NAMES = {diva:'DIVA',savage:'SAVAGE',sigma:'SIGMA','indian-parents':'INDIAN PARENTS',pookie:'POOKIE',iced:'ICED'};
-  const INTROS = {
-    diva: "Connection established. DIVA loaded. Darling, let's see what mess you've made of your life.",
-    savage: "Connection established. SAVAGE loaded. No mercy mode activated. Talk.",
-    sigma: "...",
-    'indian-parents': "Beta, we are here. And we have some questions about your life choices.",
-    pookie: "Hiiii pookie! 🩷 Ready to have a little chat? This is going to be so fun for me.",
-    iced: "."
-  };
-  const e = EMOJIS[mk]||'🔥';
-  const n = NAMES[mk]||'SAVAGE';
-  // Set all emojis
-  ['sidebar-history-emoji','intro-avatar'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=e;});
-  const introMsg = document.getElementById('intro-msg');
-  if(introMsg) introMsg.textContent = INTROS[mk] || "Ready when you are.";
-});
+// Pass server data to JS
+window.COOKED_USER = {
+  name: "{{ user.name or user.email.split('@')[0] }}",
+  email: "{{ user.email }}",
+  avatar: "{{ user.avatar or '' }}"
+};
+window.COOKED_MOOD = "{{ mood }}";
+window.COOKED_INTENSITY = {{ intensity }};
+window.COOKED_SESSION_ID = {{ active_session_id or 'null' }};
 </script>
 </body>
-</html> 
+</html>
