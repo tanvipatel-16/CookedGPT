@@ -1,4 +1,6 @@
 import os
+import logging
+import time
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from flask_session import Session
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -6,6 +8,15 @@ from groq import Groq
 from models import db, User, ChatSession, ChatMessage
 from datetime import datetime, timedelta
 import json
+
+# ── LOGGING ─────────────────────────────────────────────────────────
+# Structured logs: timestamp, level, path, status, latency.
+# User message content and secrets are never logged.
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s %(levelname)s %(name)s | %(message)s'
+)
+logger = logging.getLogger('cookedgpt')
 
 app = Flask(__name__)
 
@@ -63,11 +74,54 @@ Rules: Minimal words. Quiet destruction. Replies should feel cold and smooth."""
 }
 
 INTENSITY_ADDENDUM = {
-    1:"Be very soft.", 2:"Light teasing only.", 3:"Playful roasting.",
-    4:"More sarcastic.", 5:"Direct and bold.", 6:"Quite harsh.",
-    7:"Brutally funny.", 8:"Aggressive chaos.", 9:"Maximum emotional damage.",
-    10:"Absolute destruction mode."
+    1: "Be very soft.", 2: "Light teasing only.", 3: "Playful roasting.",
+    4: "More sarcastic.", 5: "Direct and bold.", 6: "Quite harsh.",
+    7: "Brutally funny.", 8: "Aggressive chaos.", 9: "Maximum emotional damage.",
+    10: "Absolute destruction mode."
 }
+
+# ── REQUEST TIMING MIDDLEWARE ────────────────────────────────────────
+@app.before_request
+def _before_request():
+    request._start_time = time.time()
+
+@app.after_request
+def _after_request(response):
+    elapsed_ms = int((time.time() - getattr(request, '_start_time', time.time())) * 1000)
+    logger.info(
+        'REQUEST method=%s path=%s status=%d latency_ms=%d',
+        request.method, request.path, response.status_code, elapsed_ms
+    )
+    return response
+
+# ── GROQ API: TIMEOUT + EXPONENTIAL BACKOFF ──────────────────────────
+# Up to 3 attempts: waits 1s then 2s between retries.
+# Logs attempt number and latency. Never logs message content.
+def _call_groq(messages, temperature=1.1, max_tokens=120):
+    last_error = None
+    for attempt in range(3):
+        t0 = time.time()
+        try:
+            response = client.chat.completions.create(
+                model="llama-3.3-70b-versatile",
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                timeout=20,  # 20-second hard timeout per attempt
+            )
+            elapsed_ms = int((time.time() - t0) * 1000)
+            logger.info('GROQ_OK attempt=%d latency_ms=%d', attempt + 1, elapsed_ms)
+            return response
+        except Exception as e:
+            elapsed_ms = int((time.time() - t0) * 1000)
+            last_error = e
+            logger.warning(
+                'GROQ_ERR attempt=%d latency_ms=%d error_type=%s',
+                attempt + 1, elapsed_ms, type(e).__name__
+            )
+            if attempt < 2:
+                time.sleep(2 ** attempt)  # 1s after attempt 1, 2s after attempt 2
+    raise last_error
 
 # ── HELPERS ─────────────────────────────────────────────────────────
 def current_user():
@@ -78,6 +132,13 @@ def current_user():
 
 def login_required_json():
     return jsonify({"error": "login_required"}), 401
+
+# ── HEALTH ───────────────────────────────────────────────────────────
+# Lightweight probe: no DB query, no Groq call.
+# Used by uptime monitors (e.g. UptimeRobot) to prevent cold starts.
+@app.route("/health")
+def health():
+    return jsonify({"status": "ok", "service": "cookedgpt"}), 200
 
 # ── STATIC PAGES ────────────────────────────────────────────────────
 @app.route("/")
@@ -187,6 +248,8 @@ def chat_message():
     if not user:
         return login_required_json()
 
+    t_start = time.time()
+    session_id = None
     try:
         data = request.get_json()
         user_message = (data.get("message") or "").strip()
@@ -214,15 +277,11 @@ def chat_message():
         persona = PERSONAS.get(mood_key, PERSONAS["savage"])
         system_prompt = persona["system"] + "\n" + INTENSITY_ADDENDUM.get(intensity, "")
 
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_message}
-            ],
-            temperature=1.1,
-            max_tokens=120
-        )
+        # Groq call with timeout + retry backoff
+        response = _call_groq([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message}
+        ])
         reply = response.choices[0].message.content
 
         # Save messages
@@ -230,10 +289,16 @@ def chat_message():
         db.session.add(ChatMessage(session_id=cs.id, role="ai", content=reply))
         db.session.commit()
 
+        total_ms = int((time.time() - t_start) * 1000)
+        logger.info('CHAT_OK session_id=%s mood=%s total_ms=%d', cs.id, mood_key, total_ms)
         return jsonify({"reply": reply, "session_id": cs.id})
 
     except Exception as e:
-        print("ERROR:", e)
+        total_ms = int((time.time() - t_start) * 1000)
+        logger.error(
+            'CHAT_ERROR session_id=%s mood=unknown total_ms=%d error_type=%s',
+            session_id, total_ms, type(e).__name__
+        )
         db.session.rollback()
         return jsonify({"reply": "Connection dropped. Your chaos scared the AI 😭"}), 500
 

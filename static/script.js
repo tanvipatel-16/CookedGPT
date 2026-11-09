@@ -252,12 +252,23 @@ function initChat() {
     const typingEl = showTyping();
     if (sendBtn) sendBtn.disabled = true;
 
+    // After 4 s with no reply, show a friendly cold-start message so the
+    // user knows the server is waking up (Render free tier spins down).
+    const wakeTimer = setTimeout(() => {
+      const bubble = typingEl ? typingEl.querySelector('.msg-bubble') : null;
+      if (bubble) {
+        bubble.innerHTML = '<p class="msg-text" style="opacity:0.75;font-size:0.82em">☕ Waking up the server… first reply can take ~15 s</p>';
+      }
+    }, 4000);
+
     try {
       const res = await fetch('/chat_message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message:text, mood:moodKey, intensity, session_id:currentSessionId })
       });
+
+      clearTimeout(wakeTimer);
 
       if (res.status === 401) {
         typingEl.remove();
@@ -275,6 +286,7 @@ function initChat() {
       addMessage(data.reply || '...');
       playReceive();
     } catch(e) {
+      clearTimeout(wakeTimer);
       typingEl.remove();
       addMessage("Connection dropped. Even the server couldn't handle you.");
       playReceive();
