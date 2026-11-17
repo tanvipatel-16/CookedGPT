@@ -130,30 +130,41 @@ def _after_request(response):
     return response
 
 # ── GROQ API: TIMEOUT + EXPONENTIAL BACKOFF ──────────────────────────
+GROQ_MODELS = [
+    os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b"),
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+]
+GROQ_MODELS = list(dict.fromkeys(m for m in GROQ_MODELS if m))
+
 def _call_groq(messages, temperature=1.0, max_tokens=180):
     last_error = None
-    for attempt in range(3):
-        t0 = time.time()
-        try:
-            response = client.chat.completions.create(
-                model="llama-3.3-70b-versatile",
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                timeout=20,
-            )
-            elapsed_ms = int((time.time() - t0) * 1000)
-            logger.info('GROQ_OK attempt=%d latency_ms=%d', attempt + 1, elapsed_ms)
-            return response
-        except Exception as e:
-            elapsed_ms = int((time.time() - t0) * 1000)
-            last_error = e
-            logger.warning(
-                'GROQ_ERR attempt=%d latency_ms=%d error_type=%s',
-                attempt + 1, elapsed_ms, type(e).__name__
-            )
-            if attempt < 2:
-                time.sleep(2 ** attempt)
+    for model_name in GROQ_MODELS:
+        for attempt in range(2):
+            t0 = time.time()
+            try:
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=20,
+                )
+                elapsed_ms = int((time.time() - t0) * 1000)
+                logger.info('GROQ_OK model=%s attempt=%d latency_ms=%d', model_name, attempt + 1, elapsed_ms)
+                return response
+            except Exception as e:
+                elapsed_ms = int((time.time() - t0) * 1000)
+                last_error = e
+                logger.warning(
+                    'GROQ_ERR model=%s attempt=%d latency_ms=%d error_type=%s: %s',
+                    model_name, attempt + 1, elapsed_ms, type(e).__name__, str(e)
+                )
+                # If model is not found, don't retry same model; fall through to next model in list
+                if "model_not_found" in str(e).lower() or getattr(e, "status_code", None) == 404:
+                    break
+                if attempt < 1:
+                    time.sleep(1)
     raise last_error
 
 # ── HELPERS ─────────────────────────────────────────────────────────
