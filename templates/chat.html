@@ -120,6 +120,22 @@ window.COOKED_USER = {
 window.COOKED_MOOD = "{{ mood }}";
 window.COOKED_INTENSITY = {{ intensity }};
 window.COOKED_SESSION_ID = {{ active_session_id or 'null' }};
+
+// Re-check authentication when page is shown (handles Back button / BFCache restore after logout)
+window.addEventListener('pageshow', function(event) {
+  if (event.persisted) {
+    fetch('/auth/status')
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (!data || !data.logged_in) {
+          window.location.replace('/?auth=required');
+        }
+      })
+      .catch(function() {
+        window.location.replace('/?auth=required');
+      });
+  }
+});
 </script>
 </body>
 </html>

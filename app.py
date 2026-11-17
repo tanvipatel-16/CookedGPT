@@ -1,17 +1,17 @@
 import os
 import logging
 import time
+import tempfile
+from datetime import datetime, timedelta
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 from flask_session import Session
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 from groq import Groq
 from models import db, User, ChatSession, ChatMessage
-from datetime import datetime, timedelta
 import json
 
 # ── LOGGING ─────────────────────────────────────────────────────────
-# Structured logs: timestamp, level, path, status, latency.
-# User message content and secrets are never logged.
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s %(levelname)s %(name)s | %(message)s'
@@ -20,20 +20,50 @@ logger = logging.getLogger('cookedgpt')
 
 app = Flask(__name__)
 
+# Apply ProxyFix for reverse-proxy deployment (Render / HTTPS edge termination)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 # ── CONFIG ──────────────────────────────────────────────────────────
 app.secret_key = os.environ.get("SECRET_KEY", "cookedgpt_secret_2024_xK9mP2qL8n")
 app.config["SESSION_PERMANENT"] = True
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_TYPE"] = "filesystem"
-app.config["SESSION_FILE_DIR"] = "/tmp/flask_sessions"
+
+# Safe session file directory across Linux/Render and local Windows environments
+session_file_dir = os.environ.get("SESSION_FILE_DIR")
+if not session_file_dir:
+    if os.name == "nt":
+        session_file_dir = os.path.join(tempfile.gettempdir(), "flask_sessions")
+    else:
+        session_file_dir = "/tmp/flask_sessions"
+try:
+    os.makedirs(session_file_dir, exist_ok=True)
+except Exception:
+    pass
+app.config["SESSION_FILE_DIR"] = session_file_dir
 app.config["SESSION_USE_SIGNER"] = True
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///cookedgpt.db")
+
+# Secure cookie configuration
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# Secure cookies enabled when deployed on Render (HTTPS)
+is_render = bool(os.environ.get("RENDER"))
+app.config["SESSION_COOKIE_SECURE"] = is_render
+
+# Database URI with postgresql:// normalization if external Postgres is provided
+db_url = os.environ.get("DATABASE_URL", "sqlite:///cookedgpt.db")
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql://", 1)
+app.config["SQLALCHEMY_DATABASE_URI"] = db_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 Session(app)
 
-client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+groq_api_key = os.environ.get("GROQ_API_KEY")
+if not groq_api_key:
+    logger.warning("GROQ_API_KEY environment variable is not set. API calls will fail.")
+client = Groq(api_key=groq_api_key or "gsk_placeholder_key")
 
 # ── PERSONAS ────────────────────────────────────────────────────────
 PERSONAS = {
@@ -80,7 +110,7 @@ INTENSITY_ADDENDUM = {
     10: "Absolute destruction mode."
 }
 
-# ── REQUEST TIMING MIDDLEWARE ────────────────────────────────────────
+# ── REQUEST TIMING & CACHE CONTROL MIDDLEWARE ─────────────────────────
 @app.before_request
 def _before_request():
     request._start_time = time.time()
@@ -92,12 +122,15 @@ def _after_request(response):
         'REQUEST method=%s path=%s status=%d latency_ms=%d',
         request.method, request.path, response.status_code, elapsed_ms
     )
+    # Prevent caching of sensitive pages, auth routes, and chat endpoints so Back button / BFCache never exposes protected content
+    if request.path.startswith(("/chat", "/auth", "/login", "/signup", "/logout")):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
     return response
 
 # ── GROQ API: TIMEOUT + EXPONENTIAL BACKOFF ──────────────────────────
-# Up to 3 attempts: waits 1s then 2s between retries.
-# Logs attempt number and latency. Never logs message content.
-def _call_groq(messages, temperature=1.1, max_tokens=120):
+def _call_groq(messages, temperature=1.0, max_tokens=180):
     last_error = None
     for attempt in range(3):
         t0 = time.time()
@@ -107,7 +140,7 @@ def _call_groq(messages, temperature=1.1, max_tokens=120):
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
-                timeout=20,  # 20-second hard timeout per attempt
+                timeout=20,
             )
             elapsed_ms = int((time.time() - t0) * 1000)
             logger.info('GROQ_OK attempt=%d latency_ms=%d', attempt + 1, elapsed_ms)
@@ -120,7 +153,7 @@ def _call_groq(messages, temperature=1.1, max_tokens=120):
                 attempt + 1, elapsed_ms, type(e).__name__
             )
             if attempt < 2:
-                time.sleep(2 ** attempt)  # 1s after attempt 1, 2s after attempt 2
+                time.sleep(2 ** attempt)
     raise last_error
 
 # ── HELPERS ─────────────────────────────────────────────────────────
@@ -128,14 +161,19 @@ def current_user():
     uid = session.get("user_id")
     if not uid:
         return None
-    return User.query.get(uid)
+    try:
+        user = db.session.get(User, uid) if hasattr(db.session, "get") else User.query.get(uid)
+        if not user:
+            session.pop("user_id", None)
+            return None
+        return user
+    except Exception:
+        return None
 
 def login_required_json():
     return jsonify({"error": "login_required"}), 401
 
 # ── HEALTH ───────────────────────────────────────────────────────────
-# Lightweight probe: no DB query, no Groq call.
-# Used by uptime monitors (e.g. UptimeRobot) to prevent cold starts.
 @app.route("/health")
 def health():
     return jsonify({"status": "ok", "service": "cookedgpt"}), 200
@@ -173,23 +211,30 @@ def chat():
 # ── AUTH: SIGNUP ─────────────────────────────────────────────────────
 @app.route("/signup", methods=["POST"])
 def signup():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
-    name = (data.get("name") or email.split("@")[0]).strip()
+    name = (data.get("name") or (email.split("@")[0] if "@" in email else "User")).strip()
 
     if not email or not password:
-        return jsonify({"success": False, "message": "Email and password required"})
+        return jsonify({"success": False, "message": "Email and password required"}), 400
+    if "@" not in email or "." not in email.split("@")[-1]:
+        return jsonify({"success": False, "message": "Please enter a valid email address"}), 400
     if len(password) < 6:
-        return jsonify({"success": False, "message": "Password must be at least 6 characters"})
+        return jsonify({"success": False, "message": "Password must be at least 6 characters"}), 400
 
     existing = User.query.filter_by(email=email).first()
     if existing:
-        return jsonify({"success": False, "message": "Account already exists. Please login."})
+        return jsonify({"success": False, "message": "Account already exists with this email. Please login."}), 409
 
-    user = User(email=email, password_hash=generate_password_hash(password), name=name)
-    db.session.add(user)
-    db.session.commit()
+    try:
+        user = User(email=email, password_hash=generate_password_hash(password), name=name)
+        db.session.add(user)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Signup DB error: %s", type(e).__name__)
+        return jsonify({"success": False, "message": "Failed to create account. Please try again."}), 500
 
     session.permanent = True
     session["user_id"] = user.id
@@ -198,16 +243,16 @@ def signup():
 # ── AUTH: LOGIN ──────────────────────────────────────────────────────
 @app.route("/login", methods=["POST"])
 def login():
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 
     if not email or not password:
-        return jsonify({"success": False, "message": "Email and password required"})
+        return jsonify({"success": False, "message": "Email and password required"}), 400
 
     user = User.query.filter_by(email=email).first()
     if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
-        return jsonify({"success": False, "message": "Invalid email or password"})
+        return jsonify({"success": False, "message": "Invalid email or password"}), 401
 
     session.permanent = True
     session["user_id"] = user.id
@@ -217,7 +262,13 @@ def login():
 @app.route("/logout")
 def logout():
     session.clear()
-    return redirect("/")
+    resp = redirect("/")
+    cookie_name = app.config.get("SESSION_COOKIE_NAME", "session")
+    resp.delete_cookie(cookie_name)
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
+    return resp
 
 # ── AUTH: STATUS ─────────────────────────────────────────────────────
 @app.route("/auth/status")
@@ -233,7 +284,7 @@ def new_chat_session():
     user = current_user()
     if not user:
         return login_required_json()
-    data = request.get_json()
+    data = request.get_json(silent=True) or {}
     mood = data.get("mood", "savage")
     intensity = int(data.get("intensity", 7))
     cs = ChatSession(user_id=user.id, mood=mood, intensity=intensity, title="New Cook")
@@ -251,7 +302,7 @@ def chat_message():
     t_start = time.time()
     session_id = None
     try:
-        data = request.get_json()
+        data = request.get_json(silent=True) or {}
         user_message = (data.get("message") or "").strip()
         mood_key = data.get("mood", "savage").lower().replace(" ", "-")
         intensity = int(data.get("intensity", 7))
@@ -269,7 +320,9 @@ def chat_message():
             db.session.add(cs)
             db.session.flush()
 
-        # Auto-title from first message
+        # Update session mood/intensity and auto-title from first message
+        cs.mood = mood_key
+        cs.intensity = intensity
         if cs.title == "New Cook" or not cs.title:
             cs.title = user_message[:50]
         cs.updated_at = datetime.utcnow()
@@ -277,11 +330,20 @@ def chat_message():
         persona = PERSONAS.get(mood_key, PERSONAS["savage"])
         system_prompt = persona["system"] + "\n" + INTENSITY_ADDENDUM.get(intensity, "")
 
+        # Fetch conversation history for this session (up to last 10 messages to control token usage)
+        prior_messages = ChatMessage.query.filter_by(session_id=cs.id)\
+            .order_by(ChatMessage.created_at.asc()).all()
+        recent_history = prior_messages[-10:] if len(prior_messages) > 10 else prior_messages
+
+        # Build prompt with full prior context
+        groq_messages = [{"role": "system", "content": system_prompt}]
+        for m in recent_history:
+            role = "assistant" if m.role == "ai" else "user"
+            groq_messages.append({"role": role, "content": m.content})
+        groq_messages.append({"role": "user", "content": user_message})
+
         # Groq call with timeout + retry backoff
-        response = _call_groq([
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message}
-        ])
+        response = _call_groq(groq_messages, temperature=1.0, max_tokens=180)
         reply = response.choices[0].message.content
 
         # Save messages
