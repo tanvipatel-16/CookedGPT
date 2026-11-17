@@ -283,13 +283,20 @@ function initChat() {
         currentSessionId = data.session_id;
         loadChatHistory(); // refresh sidebar
       }
-      addMessage(data.reply || '...');
+      const replyText = data.reply || '...';
+      addMessage(replyText);
       playReceive();
+      if (window.COOKED_SPEAK_AI_REPLY) {
+        window.COOKED_SPEAK_AI_REPLY(replyText);
+      }
     } catch(e) {
       clearTimeout(wakeTimer);
       typingEl.remove();
       addMessage("Connection dropped. Even the server couldn't handle you.");
       playReceive();
+      if (window.COOKED_RESET_VOICE) {
+        window.COOKED_RESET_VOICE();
+      }
     } finally {
       if (sendBtn) sendBtn.disabled = false;
       if (inputEl) inputEl.focus();
@@ -463,7 +470,7 @@ function initMic() {
     return;
   }
 
-  var recognition = new SR();
+  const recognition = new SR();
   recognition.lang = 'en-US';
   recognition.interimResults = false;
   recognition.maxAlternatives = 1;
@@ -473,7 +480,15 @@ function initMic() {
   let micUsed = false;
 
   micBtn.addEventListener('click', () => {
-    if (isListening) recognition.stop(); else recognition.start();
+    // If speaking AI reply, stop it when user clicks mic
+    if (window.speechSynthesis && window.speechSynthesis.speaking) {
+      try { window.speechSynthesis.cancel(); } catch(e) {}
+    }
+    if (isListening) {
+      try { recognition.stop(); } catch(e) {}
+    } else {
+      try { recognition.start(); } catch(e) {}
+    }
   });
 
   recognition.onstart = () => { isListening = true; micBtn.classList.add('recording'); };
@@ -494,50 +509,34 @@ function initMic() {
     else if (event.error !== 'aborted') console.warn('Speech error:', event.error);
   };
 
-  // AI voice reply — only when mic was used
-  const sendBtn = document.getElementById('send-btn');
-  const msgContainer = document.getElementById('chat-messages');
-
-  function waitAndSpeak() {
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        for (const node of mutation.addedNodes) {
-          if (!node.querySelector) continue;
-          const bubble = node.querySelector('.msg-text') ||
-            (node.classList && node.classList.contains('msg-text') ? node : null);
-          if (bubble) {
-            const text = bubble.innerText || bubble.textContent;
-            if (text && text.trim().length > 0) {
-              observer.disconnect();
-              speakText(text.trim());
-              return;
-            }
-          }
-        }
-      }
-    });
-    if (msgContainer) {
-      observer.observe(msgContainer, { childList: true, subtree: true });
-      setTimeout(() => observer.disconnect(), 15000);
+  // If user clears the input manually, reset micUsed
+  chatInput.addEventListener('input', () => {
+    if (!chatInput.value.trim()) {
+      micUsed = false;
     }
-  }
+  });
 
   function speakText(text) {
     if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
+    try { window.speechSynthesis.cancel(); } catch(e) {}
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'en-US'; utter.rate = 1; utter.pitch = 1; utter.volume = 1;
     window.speechSynthesis.speak(utter);
   }
 
-  if (sendBtn) {
-    sendBtn.addEventListener('click', () => { if (micUsed) { micUsed = false; waitAndSpeak(); } }, true);
-  }
-  if (chatInput) {
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && micUsed) { micUsed = false; waitAndSpeak(); }
-    }, true);
-  }
+  // AI voice reply — speaks ONLY the AI's reply, and only when voice input was used
+  window.COOKED_SPEAK_AI_REPLY = function(replyText) {
+    if (!micUsed) return;
+    micUsed = false;
+    if (isListening) {
+      try { recognition.abort(); } catch(e) {}
+    }
+    speakText(replyText);
+  };
+
+  window.COOKED_RESET_VOICE = function() {
+    micUsed = false;
+  };
 }
 
 // ── ROUTER ─────────────────────────────────────────────────────────
