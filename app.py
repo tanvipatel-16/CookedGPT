@@ -1,4 +1,5 @@
 import os
+import secrets
 import logging
 import time
 import tempfile
@@ -24,7 +25,13 @@ app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 # ── CONFIG ──────────────────────────────────────────────────────────
-app.secret_key = os.environ.get("SECRET_KEY", "cookedgpt_secret_2024_xK9mP2qL8n")
+_secret_key = os.environ.get("SECRET_KEY")
+if not _secret_key:
+    # No hardcoded fallback: an ephemeral key keeps the app running, but
+    # sessions reset on every restart. Set SECRET_KEY in Render for stable logins.
+    _secret_key = secrets.token_hex(32)
+    logger.warning("SECRET_KEY environment variable is not set; using an ephemeral key. Sessions will reset on restart.")
+app.secret_key = _secret_key
 app.config["SESSION_PERMANENT"] = True
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_TYPE"] = "filesystem"
@@ -126,7 +133,7 @@ def _after_request(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if request.path.startswith(("/chat", "/auth", "/login", "/signup", "/logout")):
+    if request.path.startswith(("/chat", "/auth", "/account", "/login", "/signup", "/logout")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -301,6 +308,43 @@ def auth_status():
     if user:
         return jsonify({"logged_in": True, "name": user.name, "email": user.email, "avatar": user.avatar})
     return jsonify({"logged_in": False})
+
+# ── AUTH: DELETE ACCOUNT ─────────────────────────────────────────────
+@app.route("/account/delete", methods=["POST"])
+def delete_account():
+    """Self-service account deletion with password confirmation.
+
+    Deletes the user and, via cascade, all their chat sessions/messages.
+    Accounts without a password (e.g. third-party sign-in) must send
+    confirm="DELETE" instead.
+    """
+    user = current_user()
+    if not user:
+        return login_required_json()
+    data = request.get_json(silent=True) or {}
+    if user.password_hash:
+        password = data.get("password") or ""
+        if not password or not check_password_hash(user.password_hash, password):
+            return jsonify({"success": False, "message": "Password is incorrect. Your account has not been deleted."}), 403
+    else:
+        if (data.get("confirm") or "").strip() != "DELETE":
+            return jsonify({"success": False, "message": "Type DELETE to confirm. Your account has not been deleted."}), 403
+    try:
+        # Explicitly remove chats first, then the account itself.
+        for cs in ChatSession.query.filter_by(user_id=user.id).all():
+            db.session.delete(cs)
+        db.session.delete(user)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.error("Account deletion DB error")
+        return jsonify({"success": False, "message": "Could not delete your account. Please try again."}), 500
+    session.clear()
+    resp = jsonify({"success": True, "message": "Your account and chats have been deleted."})
+    cookie_name = app.config.get("SESSION_COOKIE_NAME", "session")
+    resp.delete_cookie(cookie_name)
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
 
 # ── CHAT: NEW SESSION ────────────────────────────────────────────────
 @app.route("/chat/new", methods=["POST"])

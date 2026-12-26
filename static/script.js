@@ -15,43 +15,141 @@ const MOODS = {
 const INTENSITY_LABELS = {1:'MILD',2:'MILD',3:'WARM',4:'WARM',5:'MEDIUM',6:'SPICY',7:'WELL DONE',8:'EXTRA HOT',9:'NUCLEAR',10:'OBLITERATED'};
 
 // ── SAMPLE ROASTS (pre-written, no AI call, no account needed) ─────
-// One sample per mood per intensity band: low 1-3, mid 4-7, high 8-10.
+// Three samples per mood per intensity band: low 1-3, mid 4-7, high 8-10.
+// Samples follow the selected mood + intensity, cycle with "another sample",
+// and can be personalised with a first name used client-side only.
 const SAMPLE_ROASTS = {
   diva: {
-    low:  "Darling, your outfit is almost a moment. Almost. The moment is still buffering.",
-    mid:  "You walk in like the main character and exit like a deleted scene. Iconic range, honestly.",
-    high: "Honey, the audacity is designer but the execution is clearance rack. Even your spotlight asked for a transfer."
+    low: [
+      "Darling, your outfit is almost a moment. Almost. The moment is still buffering.",
+      "Sweetie, you entered like a headline and stayed like a footnote. Still cute though.",
+      "Your confidence walked in first. Your preparation is apparently parking the car."
+    ],
+    mid: [
+      "You walk in like the main character and exit like a deleted scene. Iconic range, honestly.",
+      "Honey, your life has main-character lighting and background-extra planning.",
+      "You serve looks, darling. Unfortunately the schedule, budget and follow-through did not RSVP."
+    ],
+    high: [
+      "Honey, the audacity is designer but the execution is clearance rack. Even your spotlight asked for a transfer.",
+      "Darling, you are not being overlooked. The room looked, assessed, and chose peace.",
+      "Your era was announced six months ago. We are still waiting for the first episode."
+    ]
   },
   savage: {
-    low:  "Your plans have plans, and all of them are 'later'. Bold strategy.",
-    mid:  "You are not lazy, you are just committed to doing nothing with full confidence. Consistency is a skill.",
-    high: "Your potential called. It said stop using it as an excuse and actually show up once."
+    low: [
+      "Your plans have plans, and all of them are 'later'. Bold strategy.",
+      "You call it taking your time. Your time is calling it avoidance.",
+      "Small effort, big announcement. The ratio is doing all the work."
+    ],
+    mid: [
+      "You are not lazy, you are just committed to doing nothing with full confidence. Consistency is a skill.",
+      "Your potential is impressive. Your follow-through is in witness protection.",
+      "You have main-character dreams and side-quest discipline."
+    ],
+    high: [
+      "Your potential called. It said stop using it as an excuse and actually show up once.",
+      "Even your excuses need a day off from covering for you.",
+      "You are not behind because life is hard. You are behind because 'tomorrow' is your whole system."
+    ]
   },
   sigma: {
-    low:  "You talk less. Good. Now make the silence worth something.",
-    mid:  "Aura noted. Discipline missing. The grind does not respect potential.",
-    high: "Lone wolf energy, house cat habits. Interesting combination."
+    low: [
+      "You talk less. Good. Now make the silence worth something.",
+      "Calm noted. Results pending.",
+      "Mystery is useful. So is finishing something."
+    ],
+    mid: [
+      "Aura noted. Discipline missing. The grind does not respect potential.",
+      "You observe the room. The room has started observing your unfinished plans.",
+      "Cold face. Warm excuses. Pick one."
+    ],
+    high: [
+      "Lone wolf energy, house cat habits. Interesting combination.",
+      "You call it independence. It looks like nobody can rely on the schedule.",
+      "Silence is power. Yours is just buffering."
+    ]
   },
   'indian-parents': {
-    low:  "Beta, we are not angry. We are just wondering when the good news is coming. Any good news. Exam, job, anything.",
-    mid:  "Phone in hand all day, but one phone call to relatives is too much? Sharma ji's son calls his parents daily. Daily, beta.",
-    high: "We gave you everything and you gave us... this hairstyle and a screen time report. Log kya kahenge, have you thought?"
+    low: [
+      "Beta, we are not angry. We are just wondering when the good news is coming. Any good news. Exam, job, anything.",
+      "Beta, rest is good. But rest after what work, exactly? Just asking for general knowledge.",
+      "We saw you smiling at the phone. Studies also deserve that much attention, no?"
+    ],
+    mid: [
+      "Phone in hand all day, but one phone call to relatives is too much? Sharma ji's son calls his parents daily. Daily, beta.",
+      "Beta, 'I will do it tomorrow' — tomorrow has been hearing this since childhood.",
+      "Your cousin is not better than you. Your cousin simply submits things before the deadline. Learn this one trick."
+    ],
+    high: [
+      "We gave you everything and you gave us... this hairstyle and a screen time report. Log kya kahenge, have you thought?",
+      "Beta, talent is there, discipline is on leave. Even the neighbour's dog has a routine.",
+      "At your age we were handling responsibilities. You are handling notifications. Very advanced, very modern."
+    ]
   },
   pookie: {
-    low:  "Aww pookie, you tried your best today and it was so cute. The best was just... small.",
-    mid:  "Babe, I love you, but your life choices need a group intervention and I already made the group chat.",
-    high:  "Pookie, you are the reason the group chat has a separate group chat. Still love you. Unfortunately for you."
+    low: [
+      "Aww pookie, you tried your best today and it was so cute. The best was just... small.",
+      "Babe, your little plan is adorable. It has no steps, but adorable.",
+      "Pookie, you rested so well today. Tomorrow the goals would like a turn."
+    ],
+    mid: [
+      "Babe, I love you, but your life choices need a group intervention and I already made the group chat.",
+      "Aww, you said 'new me' again. The old you is still holding the remote.",
+      "Pookie, your red flags are wearing pink and calling it a personality."
+    ],
+    high: [
+      "Pookie, you are the reason the group chat has a separate group chat. Still love you. Unfortunately for you.",
+      "Babe, even your excuses texted 'we need to talk'.",
+      "You are cute, chaotic, and somehow always the plot twist nobody asked for."
+    ]
   },
   iced: {
-    low:  "Noted. Impressive was not the word, but noted.",
-    mid:  "You bring nothing to the table and still ask what's for dinner. Cold.",
-    high: "Even your excuses are tired of you. That is all."
+    low: [
+      "Noted. Impressive was not the word, but noted.",
+      "Adequate. Barely. Moving on.",
+      "You showed up. That was the highlight."
+    ],
+    mid: [
+      "You bring nothing to the table and still ask what's for dinner. Cold.",
+      "Your effort has a loading screen. It never finishes.",
+      "Interesting. Confidence without evidence."
+    ],
+    high: [
+      "Even your excuses are tired of you. That is all.",
+      "You are not mysterious. You are just consistently underwhelming.",
+      "No drama needed. The results already said enough."
+    ]
   }
 };
 
-function sampleRoast(mood, intensity) {
-  const band = intensity <= 3 ? 'low' : intensity <= 7 ? 'mid' : 'high';
-  return (SAMPLE_ROASTS[mood] || SAMPLE_ROASTS.savage)[band];
+function sampleBand(intensity) {
+  const value = Math.min(10, Math.max(1, parseInt(intensity, 10) || 7));
+  return value <= 3 ? 'low' : value <= 7 ? 'mid' : 'high';
+}
+
+function sampleRoast(mood, intensity, index) {
+  const variants = (SAMPLE_ROASTS[mood] || SAMPLE_ROASTS.savage)[sampleBand(intensity)];
+  const raw = parseInt(index, 10) || 0;
+  const safeIndex = ((raw % variants.length) + variants.length) % variants.length;
+  return variants[safeIndex];
+}
+
+function sanitizeSampleName(rawName) {
+  // Client-side only: keep a short first name, strip anything else.
+  return String(rawName || '')
+    .replace(/[^\p{L}\p{M}'\u2019 -]/gu, '')
+    .trim()
+    .split(/\s+/)[0]
+    .slice(0, 24);
+}
+
+function personalizeSample(text, rawName) {
+  const name = sanitizeSampleName(rawName);
+  if (!name) return text;
+  const firstWord = (text.split(/\s+/)[0] || '').replace(/[^A-Za-z]/g, '');
+  if (firstWord.toLowerCase() === name.toLowerCase()) return text;
+  return name + ', ' + text.charAt(0).toLowerCase() + text.slice(1);
 }
 
 // ── TOAST ──────────────────────────────────────────────────────────
@@ -114,6 +212,8 @@ function initMoods() {
   if (isNaN(intensity)) intensity = 7;
   intensity = Math.min(10, Math.max(1, intensity));
 
+  let refreshSample = null;
+
   function savePending() {
     sessionStorage.setItem('cooked_pending_mood', selectedMood);
     sessionStorage.setItem('cooked_pending_intensity', String(intensity));
@@ -163,6 +263,7 @@ function initMoods() {
     });
     updatePanel(key);
     savePending();
+    if (refreshSample) refreshSample(true);
     Object.keys(MOODS).forEach(k => buildDangerBars(k, `danger-${k}`));
     if (fromClick) { playSelect(); if (event) spawnParticles(event.clientX, event.clientY); }
   }
@@ -180,20 +281,55 @@ function initMoods() {
     slider.setAttribute('aria-valuetext', `${intensity} of 10, ${INTENSITY_LABELS[intensity] || ''}`);
     updateSlider(intensity);
     savePending();
+    if (refreshSample) refreshSample(true);
   });
 
   // ── Sample roast (pre-written, no account, no AI call) ──────────
+  // Follows the selected mood + intensity, cycles variants, and can be
+  // personalised with a first name that never leaves the browser.
   const sampleBtn = document.getElementById('sample-btn');
+  const sampleAnotherBtn = document.getElementById('sample-another-btn');
+  const sampleNameInput = document.getElementById('sample-name');
+  let sampleIndex = 0;
+  let sampleShown = false;
+
+  function renderSample() {
+    const out = document.getElementById('sample-output');
+    const text = document.getElementById('sample-text');
+    const meta = document.getElementById('sample-meta');
+    const raw = sampleRoast(selectedMood, intensity, sampleIndex);
+    if (text) text.textContent = personalizeSample(raw, sampleNameInput ? sampleNameInput.value : '');
+    if (meta) meta.textContent = `${MOODS[selectedMood].name} · INTENSITY ${intensity}/10 · PRE-WRITTEN SAMPLE`;
+    if (out) out.classList.remove('hidden');
+    if (sampleAnotherBtn) sampleAnotherBtn.classList.remove('hidden');
+    sampleShown = true;
+  }
+
+  // Called when mood/intensity changes; only updates a sample already shown.
+  refreshSample = function (resetIndex) {
+    if (!sampleShown) return;
+    if (resetIndex) sampleIndex = 0;
+    renderSample();
+  };
+
   if (sampleBtn) {
     sampleBtn.addEventListener('click', (e) => {
-      const out = document.getElementById('sample-output');
-      const text = document.getElementById('sample-text');
-      const meta = document.getElementById('sample-meta');
-      if (text) text.textContent = sampleRoast(selectedMood, intensity);
-      if (meta) meta.textContent = `${MOODS[selectedMood].name} · INTENSITY ${intensity}/10`;
-      if (out) out.classList.remove('hidden');
+      renderSample();
       playSelect();
       spawnParticles(e.clientX, e.clientY);
+    });
+  }
+  if (sampleAnotherBtn) {
+    sampleAnotherBtn.addEventListener('click', (e) => {
+      sampleIndex += 1;
+      renderSample();
+      playSelect();
+      spawnParticles(e.clientX, e.clientY);
+    });
+  }
+  if (sampleNameInput) {
+    sampleNameInput.addEventListener('input', () => {
+      if (sampleShown) renderSample();
     });
   }
 
@@ -540,6 +676,56 @@ function initChat() {
 
   function escHtml(str) {
     return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Delete account ─────────────────────────────────────────────
+  const deleteBtn = document.getElementById('deleteAccountBtn');
+  const deletePanel = document.getElementById('deleteAccountPanel');
+  const deletePassword = document.getElementById('deleteAccountPassword');
+  const deleteError = document.getElementById('deleteAccountError');
+  const deleteCancel = document.getElementById('deleteAccountCancel');
+  const deleteConfirm = document.getElementById('deleteAccountConfirm');
+  if (deleteBtn && deletePanel) {
+    deleteBtn.addEventListener('click', () => {
+      deletePanel.classList.toggle('hidden');
+      if (!deletePanel.classList.contains('hidden') && deletePassword) deletePassword.focus();
+    });
+  }
+  if (deleteCancel && deletePanel) {
+    deleteCancel.addEventListener('click', () => {
+      deletePanel.classList.add('hidden');
+      if (deletePassword) deletePassword.value = '';
+      if (deleteError) deleteError.textContent = '';
+    });
+  }
+  if (deleteConfirm) {
+    deleteConfirm.addEventListener('click', async () => {
+      const password = deletePassword ? deletePassword.value : '';
+      if (!password) {
+        if (deleteError) deleteError.textContent = 'Enter your password to confirm deletion.';
+        return;
+      }
+      deleteConfirm.disabled = true;
+      deleteConfirm.textContent = 'Deleting…';
+      try {
+        const res = await fetch('/account/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast('Account deleted. Take care 👋');
+          setTimeout(() => { window.location.href = '/'; }, 900);
+          return;
+        }
+        if (deleteError) deleteError.textContent = data.message || 'Could not delete your account.';
+      } catch (e) {
+        if (deleteError) deleteError.textContent = 'Server error. Your account has not been deleted.';
+      }
+      deleteConfirm.disabled = false;
+      deleteConfirm.textContent = 'Delete forever';
+    });
   }
 
   // Load history on init

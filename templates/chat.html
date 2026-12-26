@@ -1,13 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-X5FWYF7L55"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-X5FWYF7L55');
-</script>
+<script src="{{ url_for('static', filename='analytics-consent.js') }}"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CookedGPT — Chat</title>
@@ -17,7 +11,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <style>body{overflow:hidden;height:100vh;}</style>
 </head>
-<body class="chat-page">
+<body class="chat-page" data-analytics="true">
 
 <div class="chat-layout">
 
@@ -50,6 +44,18 @@
 
     <a href="/moods" class="switch-mood-btn">Switch Mood</a>
     <a href="/logout" class="logout-btn">Logout</a>
+    <button type="button" id="deleteAccountBtn" class="delete-account-btn">Delete account</button>
+    <div id="deleteAccountPanel" class="delete-account-panel hidden" role="alertdialog" aria-labelledby="deleteAccountTitle" aria-describedby="deleteAccountWarning">
+      <h4 id="deleteAccountTitle">Delete your account?</h4>
+      <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Enter your password to confirm.</p>
+      <label for="deleteAccountPassword">Password</label>
+      <input type="password" id="deleteAccountPassword" autocomplete="current-password" placeholder="Your password">
+      <p id="deleteAccountError" class="delete-account-error" role="alert" aria-live="polite"></p>
+      <div class="delete-account-actions">
+        <button type="button" id="deleteAccountCancel" class="delete-cancel-btn">Keep my account</button>
+        <button type="button" id="deleteAccountConfirm" class="delete-confirm-btn">Delete forever</button>
+      </div>
+    </div>
 
   </div>
 

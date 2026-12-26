@@ -1,15 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-X5FWYF7L55"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-X5FWYF7L55');
-</script> 
+<!-- Analytics: consent-gated, see analytics-consent.js -->
+<script src="{{ url_for('static', filename='analytics-consent.js') }}"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Choose your chaos · CookedGPT</title>
@@ -25,7 +18,7 @@
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='cooker.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body data-analytics="true">
 
 {% with auth_modal=true %}{% include "_header.html" %}{% endwith %}
 
@@ -37,7 +30,7 @@
   {% if user %}
   <p class="auth-note">✅ You're logged in — pick a mood and begin roasting.</p>
   {% else %}
-  <p class="auth-note">👀 Browsing is open: pick a mood, set the heat and try a <strong>sample roast</strong> below. A real personalized roast needs an account — we'll remember your mood and intensity through sign-up.</p>
+  <p class="auth-note">👀 Browsing is open: pick a mood, set the heat and try a <strong>sample roast</strong> below. A real personalized roast needs a free account — we'll remember your mood and intensity through sign-up.</p>
   {% endif %}
   <div class="cooking-badge">
     <div class="cooking-emojis">👑🔥😶</div>
@@ -182,8 +175,14 @@
     </div>
   </div>
   <div class="sample-box">
-    <button class="btn-sample" id="sample-btn" type="button">👀 TRY A SAMPLE ROAST</button>
-    <span class="sample-hint">Pre-written sample · no account · no AI call</span>
+    <div class="sample-controls">
+      <button class="btn-sample" id="sample-btn" type="button">👀 TRY A SAMPLE ROAST</button>
+      <button class="btn-sample btn-sample-another hidden" id="sample-another-btn" type="button">🔁 ANOTHER SAMPLE</button>
+      <label class="sample-name-label" for="sample-name">Your first name (optional)
+        <input type="text" id="sample-name" class="sample-name-input" maxlength="24" autocomplete="off" placeholder="e.g. Asha">
+      </label>
+    </div>
+    <span class="sample-hint">Pre-written samples that follow your mood + heat · no account · no AI call · your name stays in your browser and is never sent or stored</span>
     <div class="sample-output hidden" id="sample-output" aria-live="polite">
       <div class="sample-label" style="font-family:'Space Mono',monospace;">SAMPLE ROAST · <span id="sample-meta"></span></div>
       <p class="sample-text" id="sample-text"></p>

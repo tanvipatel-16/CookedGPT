@@ -1,13 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-X5FWYF7L55"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-X5FWYF7L55');
-</script>
+<script src="{{ url_for('static', filename='analytics-consent.js') }}"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CookedGPT — The AI that destroys your emotional stability</title>
@@ -26,7 +20,7 @@
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='cooker.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body data-analytics="true">
 
 {% include "_auth.html" %}
 
@@ -41,7 +35,15 @@
   <div class="pot-glow"></div>
   <img src="{{ url_for('static', filename='cooker.png') }}" alt="CookedGPT cooker mascot" class="hero-pot-img">
 </div>
-   
+    <div class="hero-pot-card">
+      <div class="hero-pot-stats">
+        <span><strong>6</strong> personalities</span>
+        <span><strong>1–10</strong> heat</span>
+        <span><strong>Sample</strong> first</span>
+      </div>
+      <p>Not sure you can handle it? Read a labelled sample roast before you sign up.</p>
+      <a href="/moods" class="hero-pot-link">Try a sample roast →</a>
+    </div>
   </div>
 
   <div class="hero-center">
@@ -111,12 +113,12 @@
     <p class="section-aside">Six personalities. Six entirely different ways to destroy you.</p>
   </div>
   <div class="moods-strip">
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">01</span><span class="emoji">👑</span><span class="name" style="font-family:'Space Mono',monospace;">DIVA</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">02</span><span class="emoji">🔥</span><span class="name" style="font-family:'Space Mono',monospace;">SAVAGE</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">03</span><span class="emoji">😶</span><span class="name" style="font-family:'Space Mono',monospace;">SIGMA</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">04</span><span class="emoji">🪔</span><span class="name" style="font-family:'Space Mono',monospace;">INDIAN PARENTS</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">05</span><span class="emoji">🩷</span><span class="name" style="font-family:'Space Mono',monospace;">POOKIE</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">06</span><span class="emoji">🧊</span><span class="name" style="font-family:'Space Mono',monospace;">ICED</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">01</span><span class="emoji">👑</span><span class="name" style="font-family:'Space Mono',monospace;">DIVA</span><span class="mood-mini-desc">Dramatic main-character energy, roasting you like a background extra.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">02</span><span class="emoji">🔥</span><span class="name" style="font-family:'Space Mono',monospace;">SAVAGE</span><span class="mood-mini-desc">Raw and unfiltered. Says the thing everyone else was scared to say.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">03</span><span class="emoji">😶</span><span class="name" style="font-family:'Space Mono',monospace;">SIGMA</span><span class="mood-mini-desc">Cold, calm and superior. Minimal words, maximum aura damage.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">04</span><span class="emoji">🪔</span><span class="name" style="font-family:'Space Mono',monospace;">INDIAN PARENTS</span><span class="mood-mini-desc">Guilt, comparisons and log kya kahenge — with love, beta.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">05</span><span class="emoji">🩷</span><span class="name" style="font-family:'Space Mono',monospace;">POOKIE</span><span class="mood-mini-desc">Cute, clingy and passive-aggressive. Soft voice, sharp knife.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">06</span><span class="emoji">🧊</span><span class="name" style="font-family:'Space Mono',monospace;">ICED</span><span class="mood-mini-desc">Dry, emotionless and unbothered. One calm sentence ends it.</span></a>
   </div>
 </section>
 
@@ -139,6 +141,7 @@
     </div>
   </div>
   <p class="info-body">CookedGPT is an AI entertainment project built around one idea: chatbots are too polite. Pick one of six personalities — Diva, Savage, Sigma, Indian Parents, Pookie or Iced — set the roast intensity from 1 to 10, and have a short, chaotic conversation that roasts you back. Your chats are saved to your account so you can reopen or delete them from the chat sidebar.</p>
+  <p class="info-body">CookedGPT is built and run by <strong>Tanvi Patel</strong> as an independent project.</p>
   <p class="info-body">It is made for fun, not advice. Replies are AI-generated, can be wrong, and should never be treated as professional, medical, legal or financial guidance. CookedGPT is an independent project and is not affiliated with or endorsed by OpenAI.</p>
 </section>
 
@@ -153,6 +156,10 @@
     <div class="faq-card">
       <h3>Do I need an account?</h3>
       <p>Not to look around. You can pick a mood, set the intensity and read a clearly labelled sample roast without signing up. A real, personalized roast conversation needs an account, so your chats can be saved to you.</p>
+    </div>
+    <div class="faq-card">
+      <h3>Is CookedGPT free?</h3>
+      <p>Yes — CookedGPT is currently free to use. Browsing and sample roasts need no account, and a free account unlocks real roast conversations. If that ever changes, it will be stated clearly here first.</p>
     </div>
     <div class="faq-card">
       <h3>How do I start roasting?</h3>
@@ -175,6 +182,17 @@
       <p>CookedGPT is roast entertainment, not therapy. It is not intended for children. If a roast stops being fun, lower the intensity, switch mood, or close the tab — the kitchen will survive.</p>
     </div>
   </div>
+</section>
+<section class="info-section" id="contact">
+  <div class="section-header">
+    <div>
+      <div class="section-eyebrow" style="font-family:'Space Mono',monospace;">CONTACT</div>
+      <h2 class="section-title">FOUND A BUG? <span class="pink">TELL US</span></h2>
+    </div>
+  </div>
+  <p class="info-body">CookedGPT is built by Tanvi Patel. For bug reports, feedback or feature ideas, open an issue on the public GitHub repository — that is the fastest way to reach the kitchen:</p>
+  <p class="info-body"><a class="contact-link" href="https://github.com/tanvipatel-16/CookedGPT/issues" target="_blank" rel="noopener noreferrer">github.com/tanvipatel-16/CookedGPT/issues →</a></p>
+  <p class="info-body">GitHub issues are public, so never post your password, private chats or other personal information there. To delete your account and chats, use the <strong>Delete account</strong> option in the chat sidebar — no need to contact anyone.</p>
 </section>
 </main>
 
