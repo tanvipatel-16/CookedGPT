@@ -1,0 +1,219 @@
+<!-- Shared auth modal + logic: included on / and /moods.
+     Preserves a pending mood/intensity (from the URL or sessionStorage)
+     through login/signup and sends the user straight into that roast. -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-modal" id="authModal">
+    <button class="auth-close" id="authClose" type="button" aria-label="Close">✕</button>
+    <div class="auth-logo">
+      <div class="logo-icon">C</div>
+      <span>COOKEDGPT</span>
+    </div>
+
+    <!-- TABS -->
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
+      <button type="button" class="auth-tab" id="tabSignup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div class="auth-form" id="formLogin">
+      <div class="auth-field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email" required>
+      </div>
+      <div class="auth-field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <div class="auth-error" id="loginError" role="alert" aria-live="polite"></div>
+      <button type="button" class="auth-submit" id="loginSubmit" onclick="doLogin()">
+        <span id="loginBtnText">Login</span>
+      </button>
+      <p class="auth-switch">Don't have an account? <a href="#" onclick="switchTab('signup'); return false;">Sign Up</a></p>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div class="auth-form hidden" id="formSignup">
+      <div class="auth-field">
+        <label for="signupName">Name</label>
+        <input type="text" id="signupName" placeholder="Your name" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label for="signupEmail">Email</label>
+        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" required>
+      </div>
+      <div class="auth-field">
+        <label for="signupPassword">Password</label>
+        <input type="password" id="signupPassword" placeholder="Min 6 characters" autocomplete="new-password" required minlength="6">
+      </div>
+      <div class="auth-error" id="signupError" role="alert" aria-live="polite"></div>
+      <button type="button" class="auth-submit" id="signupSubmit" onclick="doSignup()">
+        <span id="signupBtnText">Create Account</span>
+      </button>
+      <p class="auth-switch">Already have an account? <a href="#" onclick="switchTab('login'); return false;">Login</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PENDING ROAST (mood/intensity chosen before login) ─────────────
+const COOKED_MOODS = ['diva', 'savage', 'sigma', 'indian-parents', 'pookie', 'iced'];
+
+function pendingRoast() {
+  const params = new URLSearchParams(window.location.search);
+  let mood = params.get('mood') || sessionStorage.getItem('cooked_pending_mood');
+  let intensity = parseInt(params.get('intensity') || sessionStorage.getItem('cooked_pending_intensity'), 10);
+  if (!COOKED_MOODS.includes(mood)) mood = null;
+  if (isNaN(intensity)) intensity = 7;
+  intensity = Math.min(10, Math.max(1, intensity));
+  return mood ? { mood, intensity } : null;
+}
+
+function afterAuthRedirect() {
+  const pending = pendingRoast();
+  sessionStorage.removeItem('cooked_pending_mood');
+  sessionStorage.removeItem('cooked_pending_intensity');
+  if (pending) {
+    window.location.href = `/chat?mood=${pending.mood}&intensity=${pending.intensity}`;
+  } else {
+    window.location.href = '/moods';
+  }
+}
+
+// ── AUTH MODAL ──────────────────────────────────────────────────────
+function openAuth(tab) {
+  document.getElementById('authOverlay').classList.add('active');
+  switchTab(tab || 'login');
+  setTimeout(() => {
+    const input = tab === 'signup'
+      ? document.getElementById('signupName')
+      : document.getElementById('loginEmail');
+    if (input) input.focus();
+  }, 200);
+}
+
+function closeAuth() {
+  document.getElementById('authOverlay').classList.remove('active');
+  clearErrors();
+}
+
+function switchTab(tab) {
+  document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('formSignup').classList.toggle('hidden', tab !== 'signup');
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+  clearErrors();
+}
+
+function clearErrors() {
+  ['loginError','signupError'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.textContent = ''; el.style.display = 'none'; }
+  });
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+}
+
+function setLoading(btnId, textId, loading, defaultText) {
+  const btn = document.getElementById(btnId);
+  const txt = document.getElementById(textId);
+  if (btn) btn.disabled = loading;
+  if (txt) txt.textContent = loading ? 'Please wait...' : defaultText;
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) { showError('loginError', 'Please enter your email and password.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('loginError', 'That email address does not look valid.'); return; }
+  setLoading('loginSubmit', 'loginBtnText', true, 'Login');
+  try {
+    const res = await fetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Welcome back! 🔥');
+      setTimeout(afterAuthRedirect, 800);
+    } else {
+      showError('loginError', data.message || 'Login failed');
+      setLoading('loginSubmit', 'loginBtnText', false, 'Login');
+    }
+  } catch(e) {
+    showError('loginError', 'Server error. Try again.');
+    setLoading('loginSubmit', 'loginBtnText', false, 'Login');
+  }
+}
+
+async function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  if (!email || !password) { showError('signupError', 'Please enter an email and a password.'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('signupError', 'That email address does not look valid.'); return; }
+  if (password.length < 6) { showError('signupError', 'Password must be at least 6 characters'); return; }
+  setLoading('signupSubmit', 'signupBtnText', true, 'Create Account');
+  try {
+    const res = await fetch('/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password })
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Account created! Welcome 🔥');
+      setTimeout(afterAuthRedirect, 800);
+    } else {
+      showError('signupError', data.message || 'Signup failed');
+      setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
+    }
+  } catch(e) {
+    showError('signupError', 'Server error. Try again.');
+    setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
+  }
+}
+
+// Close on overlay click
+document.getElementById('authOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeAuth();
+});
+document.getElementById('authClose').addEventListener('click', closeAuth);
+
+// Enter key support
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeAuth();
+  if (e.key === 'Enter') {
+    const overlay = document.getElementById('authOverlay');
+    if (!overlay.classList.contains('active')) return;
+    const loginHidden = document.getElementById('formLogin').classList.contains('hidden');
+    if (!loginHidden) doLogin(); else doSignup();
+  }
+});
+
+// Open modal if redirected with ?auth=required, ?auth=login or ?auth=signup
+(function () {
+  const auth = new URLSearchParams(window.location.search).get('auth');
+  if (auth === 'required') {
+    openAuth('login');
+    showToast('Please login to continue 🔥');
+  } else if (auth === 'login' || auth === 'signup') {
+    openAuth(auth);
+  }
+})();
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>

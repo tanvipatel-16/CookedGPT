@@ -14,6 +14,46 @@ const MOODS = {
 
 const INTENSITY_LABELS = {1:'MILD',2:'MILD',3:'WARM',4:'WARM',5:'MEDIUM',6:'SPICY',7:'WELL DONE',8:'EXTRA HOT',9:'NUCLEAR',10:'OBLITERATED'};
 
+// ── SAMPLE ROASTS (pre-written, no AI call, no account needed) ─────
+// One sample per mood per intensity band: low 1-3, mid 4-7, high 8-10.
+const SAMPLE_ROASTS = {
+  diva: {
+    low:  "Darling, your outfit is almost a moment. Almost. The moment is still buffering.",
+    mid:  "You walk in like the main character and exit like a deleted scene. Iconic range, honestly.",
+    high: "Honey, the audacity is designer but the execution is clearance rack. Even your spotlight asked for a transfer."
+  },
+  savage: {
+    low:  "Your plans have plans, and all of them are 'later'. Bold strategy.",
+    mid:  "You are not lazy, you are just committed to doing nothing with full confidence. Consistency is a skill.",
+    high: "Your potential called. It said stop using it as an excuse and actually show up once."
+  },
+  sigma: {
+    low:  "You talk less. Good. Now make the silence worth something.",
+    mid:  "Aura noted. Discipline missing. The grind does not respect potential.",
+    high: "Lone wolf energy, house cat habits. Interesting combination."
+  },
+  'indian-parents': {
+    low:  "Beta, we are not angry. We are just wondering when the good news is coming. Any good news. Exam, job, anything.",
+    mid:  "Phone in hand all day, but one phone call to relatives is too much? Sharma ji's son calls his parents daily. Daily, beta.",
+    high: "We gave you everything and you gave us... this hairstyle and a screen time report. Log kya kahenge, have you thought?"
+  },
+  pookie: {
+    low:  "Aww pookie, you tried your best today and it was so cute. The best was just... small.",
+    mid:  "Babe, I love you, but your life choices need a group intervention and I already made the group chat.",
+    high:  "Pookie, you are the reason the group chat has a separate group chat. Still love you. Unfortunately for you."
+  },
+  iced: {
+    low:  "Noted. Impressive was not the word, but noted.",
+    mid:  "You bring nothing to the table and still ask what's for dinner. Cold.",
+    high: "Even your excuses are tired of you. That is all."
+  }
+};
+
+function sampleRoast(mood, intensity) {
+  const band = intensity <= 3 ? 'low' : intensity <= 7 ? 'mid' : 'high';
+  return (SAMPLE_ROASTS[mood] || SAMPLE_ROASTS.savage)[band];
+}
+
 // ── TOAST ──────────────────────────────────────────────────────────
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -66,8 +106,18 @@ function initMoods() {
   const levelDisplay = document.getElementById('intensity-level');
   const beginBtn = document.getElementById('begin-btn');
 
-  let selectedMood = 'savage';
-  let intensity = 7;
+  // Restore a mood/intensity chosen before login, if any
+  const urlParams = new URLSearchParams(window.location.search);
+  let selectedMood = urlParams.get('mood') || sessionStorage.getItem('cooked_pending_mood') || 'savage';
+  if (!MOODS[selectedMood]) selectedMood = 'savage';
+  let intensity = parseInt(urlParams.get('intensity') || sessionStorage.getItem('cooked_pending_intensity'), 10);
+  if (isNaN(intensity)) intensity = 7;
+  intensity = Math.min(10, Math.max(1, intensity));
+
+  function savePending() {
+    sessionStorage.setItem('cooked_pending_mood', selectedMood);
+    sessionStorage.setItem('cooked_pending_intensity', String(intensity));
+  }
 
   function buildDangerBars(moodKey, containerId) {
     const el = document.getElementById(containerId);
@@ -107,30 +157,73 @@ function initMoods() {
     cards.forEach(c => {
       const isSelected = c.dataset.mood === key;
       c.classList.toggle('selected', isSelected);
+      c.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
       const ch = c.querySelector('.check-badge');
       if (ch) ch.style.display = isSelected ? 'flex' : 'none';
     });
     updatePanel(key);
+    savePending();
     Object.keys(MOODS).forEach(k => buildDangerBars(k, `danger-${k}`));
     if (fromClick) { playSelect(); if (event) spawnParticles(event.clientX, event.clientY); }
   }
 
-  cards.forEach(card => card.addEventListener('click', (e) => selectMood(card.dataset.mood, true, e)));
+  cards.forEach(card => {
+    card.addEventListener('click', (e) => selectMood(card.dataset.mood, true, e));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectMood(card.dataset.mood, true, e); }
+    });
+  });
 
-  if (slider) slider.addEventListener('input', () => { intensity = parseInt(slider.value); updateSlider(intensity); });
+  if (slider) slider.addEventListener('input', () => {
+    intensity = parseInt(slider.value);
+    slider.setAttribute('aria-valuenow', String(intensity));
+    slider.setAttribute('aria-valuetext', `${intensity} of 10, ${INTENSITY_LABELS[intensity] || ''}`);
+    updateSlider(intensity);
+    savePending();
+  });
+
+  // ── Sample roast (pre-written, no account, no AI call) ──────────
+  const sampleBtn = document.getElementById('sample-btn');
+  if (sampleBtn) {
+    sampleBtn.addEventListener('click', (e) => {
+      const out = document.getElementById('sample-output');
+      const text = document.getElementById('sample-text');
+      const meta = document.getElementById('sample-meta');
+      if (text) text.textContent = sampleRoast(selectedMood, intensity);
+      if (meta) meta.textContent = `${MOODS[selectedMood].name} · INTENSITY ${intensity}/10`;
+      if (out) out.classList.remove('hidden');
+      playSelect();
+      spawnParticles(e.clientX, e.clientY);
+    });
+  }
 
   if (beginBtn) {
     beginBtn.addEventListener('click', async (e) => {
+      savePending();
+      const originalText = beginBtn.textContent;
+      beginBtn.disabled = true;
+      beginBtn.textContent = 'CHECKING THE KITCHEN…';
       // Check login status from server
       try {
         const res = await fetch('/auth/status');
         const data = await res.json();
         if (!data.logged_in) {
-          window.location.href = '/?auth=required';
+          // No surprise wall: the button already says sign-up is needed,
+          // and the modal opens here with mood/intensity preserved.
+          beginBtn.disabled = false;
+          beginBtn.textContent = originalText;
+          if (typeof openAuth === 'function') {
+            openAuth('signup');
+            showToast('One quick sign-up, then we cook 🔥');
+          } else {
+            window.location.href = `/?auth=required&mood=${selectedMood}&intensity=${intensity}`;
+          }
           return;
         }
       } catch(err) {
-        window.location.href = '/?auth=required';
+        beginBtn.disabled = false;
+        beginBtn.textContent = originalText;
+        window.location.href = `/?auth=required&mood=${selectedMood}&intensity=${intensity}`;
         return;
       }
       spawnParticles(e.clientX, e.clientY);
@@ -139,9 +232,9 @@ function initMoods() {
     });
   }
 
-  selectMood('savage', false);
+  selectMood(selectedMood, false);
   updateSlider(intensity);
-  if (slider) slider.value = intensity;
+  if (slider) { slider.value = intensity; slider.setAttribute('aria-valuenow', String(intensity)); }
 }
 
 // ══════════════════════════════════════════════════════════════════

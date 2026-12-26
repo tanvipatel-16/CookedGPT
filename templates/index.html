@@ -13,35 +13,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Choose your chaos · CookedGPT</title>
+<meta name="description" content="Choose your CookedGPT chaos mood: Diva, Savage, Sigma, Indian Parents, Pookie or Iced. Set the roast intensity and try a sample roast before you sign up.">
+<link rel="canonical" href="https://cookedgpt.creativeinfo.store/moods">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CookedGPT">
+<meta property="og:title" content="Choose your chaos · CookedGPT">
+<meta property="og:description" content="Six personalities, one intensity slider. Try a sample roast, then sign up for the real cook.">
+<meta property="og:url" content="https://cookedgpt.creativeinfo.store/moods">
+<meta property="og:image" content="https://cookedgpt.creativeinfo.store/static/cooker.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='cooker.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<nav class="navbar">
-  <a href="/" class="navbar-logo"><div class="logo-icon">C</div>COOKEDGPT</a>
-  <ul class="navbar-links">
-    <li><a href="/#how-it-works">How it works</a></li>
-    <li><a href="/moods">Moods</a></li>
-    <li><a href="/#manifesto">Manifesto</a></li>
-  </ul>
-</nav>
+{% with auth_modal=true %}{% include "_header.html" %}{% endwith %}
 
+<main id="main">
 <div class="page-header">
   <div class="step-badge" style="font-family:'Space Mono',monospace;"><strong>STEP 01</strong> · SELECT YOUR AI</div>
   <h1 class="page-title">CHOOSE YOUR<br><span class="chaos">CHAOS MOOD</span></h1>
   <p class="page-desc">Six personalities. Six entirely different ways to ruin your evening. Pick the energy. Set the heat. Step into the kitchen.</p>
+  {% if user %}
+  <p class="auth-note">✅ You're logged in — pick a mood and begin roasting.</p>
+  {% else %}
+  <p class="auth-note">👀 Browsing is open: pick a mood, set the heat and try a <strong>sample roast</strong> below. A real personalized roast needs an account — we'll remember your mood and intensity through sign-up.</p>
+  {% endif %}
   <div class="cooking-badge">
     <div class="cooking-emojis">👑🔥😶</div>
     <div>
-      <div class="cooking-label" style="font-family:'Space Mono',monospace;">CURRENTLY COOKING</div>
-      <div class="cooking-count"><span class="purple">12,847</span> conversations</div>
+      <div class="cooking-label" style="font-family:'Space Mono',monospace;">THE LINEUP</div>
+      <div class="cooking-count"><span class="purple">6</span> personalities</div>
     </div>
   </div>
 </div>
 
 <div class="moods-grid">
 
-  <div class="mood-card diva" data-mood="diva">
+  <div class="mood-card diva" data-mood="diva" role="button" tabindex="0" aria-pressed="false" aria-label="Select diva mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">01 · PERSONALITY</span>
       <div class="danger-meter">
@@ -57,7 +66,7 @@
     </div>
   </div>
 
-  <div class="mood-card savage selected" data-mood="savage">
+  <div class="mood-card savage selected" data-mood="savage" role="button" tabindex="0" aria-pressed="false" aria-label="Select savage mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">02 · PERSONALITY</span>
       <div class="danger-meter">
@@ -73,7 +82,7 @@
     </div>
   </div>
 
-  <div class="mood-card sigma" data-mood="sigma">
+  <div class="mood-card sigma" data-mood="sigma" role="button" tabindex="0" aria-pressed="false" aria-label="Select sigma mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">03 · PERSONALITY</span>
       <div class="danger-meter">
@@ -89,7 +98,7 @@
     </div>
   </div>
 
-  <div class="mood-card indian-parents" data-mood="indian-parents">
+  <div class="mood-card indian-parents" data-mood="indian-parents" role="button" tabindex="0" aria-pressed="false" aria-label="Select Indian Parents mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">04 · PERSONALITY</span>
       <div class="danger-meter">
@@ -105,7 +114,7 @@
     </div>
   </div>
 
-  <div class="mood-card pookie" data-mood="pookie">
+  <div class="mood-card pookie" data-mood="pookie" role="button" tabindex="0" aria-pressed="false" aria-label="Select pookie mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">05 · PERSONALITY</span>
       <div class="danger-meter">
@@ -121,7 +130,7 @@
     </div>
   </div>
 
-  <div class="mood-card iced" data-mood="iced">
+  <div class="mood-card iced" data-mood="iced" role="button" tabindex="0" aria-pressed="false" aria-label="Select iced mood">
     <div class="card-top">
       <span class="card-num" style="font-family:'Space Mono',monospace;">06 · PERSONALITY</span>
       <div class="danger-meter">
@@ -159,7 +168,7 @@
   <div class="intensity-row">
     <div class="intensity-left">
       <div class="intensity-label" style="font-family:'Space Mono',monospace;">ROAST INTENSITY</div>
-      <input type="range" class="roast-slider" id="roast-slider" min="1" max="10" value="7">
+      <input type="range" class="roast-slider" id="roast-slider" min="1" max="10" value="7" aria-label="Roast intensity" aria-valuemin="1" aria-valuemax="10" aria-valuenow="7">
       <div class="slider-labels" style="font-family:'Space Mono',monospace;">
         <span>MILD</span><span>MEDIUM</span><span>SPICY</span><span>NUCLEAR</span>
       </div>
@@ -169,16 +178,26 @@
         <div class="intensity-val" style="font-family:'Space Mono',monospace;"><span id="intensity-val">7</span><small> / 10</small></div>
         <div class="intensity-level" style="font-family:'Space Mono',monospace;" id="intensity-level">WELL DONE</div>
       </div>
-      <button class="btn-begin" id="begin-btn">BEGIN ROASTING →</button>
+      <button class="btn-begin" id="begin-btn" type="button">{% if user %}BEGIN ROASTING →{% else %}SIGN UP &amp; BEGIN ROASTING →{% endif %}</button>
+    </div>
+  </div>
+  <div class="sample-box">
+    <button class="btn-sample" id="sample-btn" type="button">👀 TRY A SAMPLE ROAST</button>
+    <span class="sample-hint">Pre-written sample · no account · no AI call</span>
+    <div class="sample-output hidden" id="sample-output" aria-live="polite">
+      <div class="sample-label" style="font-family:'Space Mono',monospace;">SAMPLE ROAST · <span id="sample-meta"></span></div>
+      <p class="sample-text" id="sample-text"></p>
+      {% if not user %}
+      <p class="sample-cta">Want one written about <em>you</em>? <a href="#" onclick="openAuth('signup'); return false;">Sign up</a> and get cooked properly.</p>
+      {% endif %}
     </div>
   </div>
 </div>
+</main>
 
-<footer class="footer">
-  <div><div class="footer-brand">COOKEDGPT</div><div class="footer-tagline">Serve cooked. Built different.</div></div>
-  <div class="footer-links"><a href="#">TWITTER</a><a href="#">DISCORD</a><a href="#">PRIVACY</a></div>
-</footer>
+{% include "_footer.html" %}
 
 <script src="{{ url_for('static', filename='script.js') }}"></script>
+{% include "_auth.html" %}
 </body>
 </html>

@@ -1,0 +1,34 @@
+<!-- Shared header: used on /, /moods, /privacy and /terms.
+     Set auth_modal=true on pages that include _auth.html so the
+     Login/Sign Up buttons open the modal in place; on other pages
+     they link back to the landing page auth modal. -->
+<nav class="navbar">
+  <a href="/" class="navbar-logo">
+    <div class="logo-icon">C</div>
+    COOKEDGPT
+  </a>
+  <ul class="navbar-links">
+    <li><a href="/#how-it-works">How it works</a></li>
+    <li><a href="/moods">Moods</a></li>
+    <li><a href="/#about">About</a></li>
+    <li><a href="/#faq">FAQ</a></li>
+  </ul>
+  <div class="navbar-auth" id="navbarAuth">
+    {% if user %}
+    <div class="nav-profile" id="navProfile">
+      <img src="{{ user.avatar or 'https://i.imgur.com/HeIi0wU.png' }}" alt="profile" class="nav-avatar">
+      <span class="nav-name">{{ user.name or user.email.split('@')[0] }}</span>
+      <div class="nav-dropdown">
+        <a href="/chat">Open Chat</a>
+        <a href="/logout" id="logoutLink">Logout</a>
+      </div>
+    </div>
+    {% elif auth_modal %}
+    <button class="nav-login-btn" onclick="openAuth('login')">Login</button>
+    <button class="nav-signup-btn" onclick="openAuth('signup')">Sign Up</button>
+    {% else %}
+    <a class="nav-login-btn" href="/?auth=login">Login</a>
+    <a class="nav-signup-btn" href="/?auth=signup">Sign Up</a>
+    {% endif %}
+  </div>
+</nav>

@@ -123,6 +123,9 @@ def _after_request(response):
         request.method, request.path, response.status_code, elapsed_ms
     )
     # Prevent caching of sensitive pages, auth routes, and chat endpoints so Back button / BFCache never exposes protected content
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if request.path.startswith(("/chat", "/auth", "/login", "/signup", "/logout")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
@@ -202,20 +205,30 @@ def moods():
 
 @app.route("/privacy")
 def privacy():
-    return render_template("privacy.html")
+    return render_template("privacy.html", user=current_user())
 
 @app.route("/terms")
 def terms():
-    return render_template("terms.html")
+    return render_template("terms.html", user=current_user())
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("404.html", user=current_user()), 404
 
 # ── CHAT PAGE ────────────────────────────────────────────────────────
 @app.route("/chat")
 def chat():
+    mood = request.args.get("mood", "savage")
+    if mood not in PERSONAS:
+        mood = "savage"
+    try:
+        intensity = min(10, max(1, int(request.args.get("intensity", "7"))))
+    except (TypeError, ValueError):
+        intensity = 7
     user = current_user()
     if not user:
-        return redirect("/?auth=required")
-    mood = request.args.get("mood", "savage")
-    intensity = request.args.get("intensity", "7")
+        # Preserve the chosen mood/intensity through login
+        return redirect(f"/?auth=required&mood={mood}&intensity={intensity}")
     session_id = request.args.get("session_id")
     return render_template("chat.html", user=user, mood=mood, intensity=intensity, active_session_id=session_id)
 

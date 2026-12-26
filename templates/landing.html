@@ -11,99 +11,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CookedGPT — The AI that destroys your emotional stability</title>
+<meta name="description" content="CookedGPT is an AI roast engine with six unhinged personalities. Pick a mood, set the roast intensity from mild to nuclear, try a sample roast, and sign up for a personalized cook.">
+<link rel="canonical" href="https://cookedgpt.creativeinfo.store/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CookedGPT">
+<meta property="og:title" content="CookedGPT — The AI that destroys your emotional stability">
+<meta property="og:description" content="Six AI personalities. One roast intensity slider. Zero mercy. Try a sample roast, then sign up to get cooked properly.">
+<meta property="og:url" content="https://cookedgpt.creativeinfo.store/">
+<meta property="og:image" content="https://cookedgpt.creativeinfo.store/static/cooker.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="CookedGPT — The AI that destroys your emotional stability">
+<meta name="twitter:description" content="Pick a mood, set the heat, and let the AI cook you.">
+<meta name="twitter:image" content="https://cookedgpt.creativeinfo.store/static/cooker.png">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='cooker.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<!-- AUTH MODAL -->
-<div class="auth-overlay" id="authOverlay">
-  <div class="auth-modal" id="authModal">
-    <button class="auth-close" id="authClose">✕</button>
-    <div class="auth-logo">
-      <div class="logo-icon">C</div>
-      <span>COOKEDGPT</span>
-    </div>
+{% include "_auth.html" %}
 
-    <!-- TABS -->
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
-      <button class="auth-tab" id="tabSignup" onclick="switchTab('signup')">Sign Up</button>
-    </div>
 
-    <!-- LOGIN FORM -->
-    <div class="auth-form" id="formLogin">
-      <div class="auth-field">
-        <label>Email</label>
-        <input type="email" id="loginEmail" placeholder="your@email.com" autocomplete="email">
-      </div>
-      <div class="auth-field">
-        <label>Password</label>
-        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password">
-      </div>
-      <div class="auth-error" id="loginError"></div>
-      <button class="auth-submit" id="loginSubmit" onclick="doLogin()">
-        <span id="loginBtnText">Login</span>
-      </button>
-      <p class="auth-switch">Don't have an account? <a href="#" onclick="switchTab('signup')">Sign Up</a></p>
-    </div>
-
-    <!-- SIGNUP FORM -->
-    <div class="auth-form hidden" id="formSignup">
-      <div class="auth-field">
-        <label>Name</label>
-        <input type="text" id="signupName" placeholder="Your name" autocomplete="name">
-      </div>
-      <div class="auth-field">
-        <label>Email</label>
-        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email">
-      </div>
-      <div class="auth-field">
-        <label>Password</label>
-        <input type="password" id="signupPassword" placeholder="Min 6 characters" autocomplete="new-password">
-      </div>
-      <div class="auth-error" id="signupError"></div>
-      <button class="auth-submit" id="signupSubmit" onclick="doSignup()">
-        <span id="signupBtnText">Create Account</span>
-      </button>
-      <p class="auth-switch">Already have an account? <a href="#" onclick="switchTab('login')">Login</a></p>
-    </div>
-  </div>
-</div>
-
-<!-- NAVBAR -->
-<nav class="navbar">
-  <a href="/" class="navbar-logo">
-    <div class="logo-icon">C</div>
-    COOKEDGPT
-  </a>
-  <ul class="navbar-links">
-    <li><a href="/#how-it-works">How it works</a></li>
-    <li><a href="/moods">Moods</a></li>
-    <li><a href="/#manifesto">Manifesto</a></li>
-  </ul>
-  <div class="navbar-auth" id="navbarAuth">
-    {% if user %}
-    <div class="nav-profile" id="navProfile">
-      <img src="{{ user.avatar or 'https://i.imgur.com/HeIi0wU.png' }}" alt="profile" class="nav-avatar">
-      <span class="nav-name">{{ user.name or user.email.split('@')[0] }}</span>
-      <div class="nav-dropdown">
-        <a href="/chat">Open Chat</a>
-        <a href="/logout" id="logoutLink">Logout</a>
-      </div>
-    </div>
-    {% else %}
-    <button class="nav-login-btn" onclick="openAuth('login')">Login</button>
-    <button class="nav-signup-btn" onclick="openAuth('signup')">Sign Up</button>
-    {% endif %}
-  </div>
-</nav>
+{% with auth_modal=true %}{% include "_header.html" %}{% endwith %}
 
 <!-- HERO -->
+<main id="main">
 <section class="hero">
   <div class="hero-pot">
     <div class="pot-wrap">
   <div class="pot-glow"></div>
-  <img src="{{ url_for('static', filename='cooker.png') }}" alt="CookedGPT" style="width:120px;height:120px;object-fit:contain;">
+  <img src="{{ url_for('static', filename='cooker.png') }}" alt="CookedGPT cooker mascot" class="hero-pot-img">
 </div>
    
   </div>
@@ -117,6 +53,9 @@
     <p class="hero-sub">THE AI THAT DESTROYS<br>YOUR <span class="pink">EMOTIONAL STABILITY</span></p>
     <p class="hero-desc">An unhinged roast engine trained on chaos.<br>Pick a mood, set the heat, and let it cook.</p>
     <a href="/moods" class="btn-primary">OPEN YOUR MIND <span class="fire">🔥</span></a>
+    {% if not user %}
+    <p class="cta-account-note">Try a sample roast first — no account needed. Sign up when you want a real, personalized cook.</p>
+    {% endif %}
 
     <div class="account-strip">
       {% if user %}
@@ -127,14 +66,11 @@
           <small>Ready to cook 🔥</small>
         </div>
       </div>
-      {% else %}
-      <button class="login-btn" onclick="openAuth('login')">Login</button>
-      <button class="signup-btn" onclick="openAuth('signup')">Sign Up</button>
       {% endif %}
     </div>
 
     <div class="hero-badges" style="font-family:'Space Mono',monospace;">
-      <span>PURE CHAOS</span><span class="sep">•</span>
+      <span>PURE CHAOS</span><span class="sep">•</span><span>SIX PERSONALITIES</span><span class="sep">•</span><span>SAMPLE ROAST INCLUDED</span>
     </div>
   </div>
 
@@ -190,152 +126,59 @@
   <p class="manifesto-body">CookedGPT exists to dismantle the lifeless, customer-service tone of modern AI. It says what your group chat is too polite to say.</p>
   <div class="manifesto-cta">
     <a href="/moods" class="btn-primary" style="border-radius:12px;">OPEN YOUR MIND <span class="fire">🔥</span></a>
-    <span class="cta-note" style="font-family:'Space Mono',monospace;">TAKES ABOUT 30 SECONDS</span>
+    <span class="cta-note" style="font-family:'Space Mono',monospace;">SAMPLE FIRST · ACCOUNT FOR THE REAL COOK</span>
   </div>
 </div>
 
-<footer class="footer">
-  <div>
-    <div class="footer-brand">COOKEDGPT</div>
-    <div class="footer-tagline">Serve cooked. Built different.</div>
+
+<section class="info-section" id="about">
+  <div class="section-header">
+    <div>
+      <div class="section-eyebrow" style="font-family:'Space Mono',monospace;">ABOUT</div>
+      <h2 class="section-title">WHAT IS <span class="pink">COOKEDGPT?</span></h2>
+    </div>
   </div>
-  <div class="footer-links">
-    <a href="/privacy">PRIVACY</a>
-    <a href="/terms">TERMS</a>
+  <p class="info-body">CookedGPT is an AI entertainment project built around one idea: chatbots are too polite. Pick one of six personalities — Diva, Savage, Sigma, Indian Parents, Pookie or Iced — set the roast intensity from 1 to 10, and have a short, chaotic conversation that roasts you back. Your chats are saved to your account so you can reopen or delete them from the chat sidebar.</p>
+  <p class="info-body">It is made for fun, not advice. Replies are AI-generated, can be wrong, and should never be treated as professional, medical, legal or financial guidance. CookedGPT is an independent project and is not affiliated with or endorsed by OpenAI.</p>
+</section>
+
+<section class="info-section" id="faq">
+  <div class="section-header">
+    <div>
+      <div class="section-eyebrow" style="font-family:'Space Mono',monospace;">FAQ</div>
+      <h2 class="section-title">BEFORE YOU <span class="pink">GET COOKED</span></h2>
+    </div>
   </div>
-</footer>
+  <div class="faq-grid">
+    <div class="faq-card">
+      <h3>Do I need an account?</h3>
+      <p>Not to look around. You can pick a mood, set the intensity and read a clearly labelled sample roast without signing up. A real, personalized roast conversation needs an account, so your chats can be saved to you.</p>
+    </div>
+    <div class="faq-card">
+      <h3>How do I start roasting?</h3>
+      <p>Choose a mood on the Moods page, set the heat, then sign up or log in. We remember the mood and intensity you picked and take you straight into that chat.</p>
+    </div>
+    <div class="faq-card">
+      <h3>What does the intensity slider do?</h3>
+      <p>It controls how harsh the personality is, from light teasing at 1 to maximum chaos at 10. Start low if it is your first cook — you can switch mood and heat anytime.</p>
+    </div>
+    <div class="faq-card">
+      <h3>Are my chats saved?</h3>
+      <p>Yes. Conversations are stored with your account so they appear in your chat history. You can delete a chat from the sidebar. See the <a href="/privacy">Privacy Policy</a> for exactly what is stored.</p>
+    </div>
+    <div class="faq-card">
+      <h3>Can I talk instead of type?</h3>
+      <p>Yes, in supported browsers such as Chrome and Edge. Tap the microphone in chat, speak, and the transcript lands in the message box. Voice handling is done by your browser.</p>
+    </div>
+    <div class="faq-card">
+      <h3>Is it safe for everyone?</h3>
+      <p>CookedGPT is roast entertainment, not therapy. It is not intended for children. If a roast stops being fun, lower the intensity, switch mood, or close the tab — the kitchen will survive.</p>
+    </div>
+  </div>
+</section>
+</main>
 
-<!-- TOAST -->
-<div class="toast" id="toast"></div>
+{% include "_footer.html" %}
 
-<script src="{{ url_for('static', filename='script.js') }}"></script>
-<script>
-// ── AUTH MODAL ──────────────────────────────────────────────────────
-function openAuth(tab) {
-  document.getElementById('authOverlay').classList.add('active');
-  switchTab(tab || 'login');
-  setTimeout(() => {
-    const input = tab === 'signup'
-      ? document.getElementById('signupName')
-      : document.getElementById('loginEmail');
-    if (input) input.focus();
-  }, 200);
-}
-
-function closeAuth() {
-  document.getElementById('authOverlay').classList.remove('active');
-  clearErrors();
-}
-
-function switchTab(tab) {
-  document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
-  document.getElementById('formSignup').classList.toggle('hidden', tab !== 'signup');
-  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
-  document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
-  clearErrors();
-}
-
-function clearErrors() {
-  ['loginError','signupError'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.textContent = ''; el.style.display = 'none'; }
-  });
-}
-
-function showError(id, msg) {
-  const el = document.getElementById(id);
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
-}
-
-function setLoading(btnId, textId, loading, defaultText) {
-  const btn = document.getElementById(btnId);
-  const txt = document.getElementById(textId);
-  if (btn) btn.disabled = loading;
-  if (txt) txt.textContent = loading ? 'Please wait...' : defaultText;
-}
-
-async function doLogin() {
-  const email = document.getElementById('loginEmail').value.trim();
-  const password = document.getElementById('loginPassword').value;
-  if (!email || !password) { showError('loginError', 'Please fill in all fields'); return; }
-  setLoading('loginSubmit', 'loginBtnText', true, 'Login');
-  try {
-    const res = await fetch('/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast('Welcome back! 🔥');
-      setTimeout(() => window.location.href = '/moods', 800);
-    } else {
-      showError('loginError', data.message || 'Login failed');
-      setLoading('loginSubmit', 'loginBtnText', false, 'Login');
-    }
-  } catch(e) {
-    showError('loginError', 'Server error. Try again.');
-    setLoading('loginSubmit', 'loginBtnText', false, 'Login');
-  }
-}
-
-async function doSignup() {
-  const name = document.getElementById('signupName').value.trim();
-  const email = document.getElementById('signupEmail').value.trim();
-  const password = document.getElementById('signupPassword').value;
-  if (!email || !password) { showError('signupError', 'Please fill in all fields'); return; }
-  if (password.length < 6) { showError('signupError', 'Password must be at least 6 characters'); return; }
-  setLoading('signupSubmit', 'signupBtnText', true, 'Create Account');
-  try {
-    const res = await fetch('/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast('Account created! Welcome 🔥');
-      setTimeout(() => window.location.href = '/moods', 800);
-    } else {
-      showError('signupError', data.message || 'Signup failed');
-      setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
-    }
-  } catch(e) {
-    showError('signupError', 'Server error. Try again.');
-    setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
-  }
-}
-
-// Close on overlay click
-document.getElementById('authOverlay').addEventListener('click', function(e) {
-  if (e.target === this) closeAuth();
-});
-document.getElementById('authClose').addEventListener('click', closeAuth);
-
-// Enter key support
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') closeAuth();
-  if (e.key === 'Enter') {
-    const overlay = document.getElementById('authOverlay');
-    if (!overlay.classList.contains('active')) return;
-    const loginHidden = document.getElementById('formLogin').classList.contains('hidden');
-    if (!loginHidden) doLogin(); else doSignup();
-  }
-});
-
-// Open modal if redirected with ?auth=required
-if (window.location.search.includes('auth=required')) {
-  openAuth('login');
-  showToast('Please login to continue 🔥');
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 3000);
-}
-</script>
 </body>
 </html>
