@@ -1845,3 +1845,40 @@ a{color:inherit;}
   .btn-sample{width:100%;justify-content:center;}
   .btn-begin:hover{transform:none;}
 }
+
+/* ══════════ RECRUITER POLISH (2026-12-27) ══════════
+   Contrast leftovers from the old dark theme, trait-tag spacing,
+   rose heat slider, tech-stack line. Style only. */
+
+/* Footer links: readable rose/ink on cream (was pale lavender) */
+.footer a,.footer-links a{color:var(--rose-deep);font-weight:700;}
+.footer a:hover,.footer-links a:hover{color:var(--ink);}
+
+/* Legal pages: bullet lists readable (li kept old near-white colour) */
+.legal-page li{color:var(--muted);}
+.legal-page li::marker{color:var(--rose);}
+
+/* Mood cards: DANGER label + bars readable on pale tints */
+.danger-meter{color:var(--rose-deep);font-weight:700;}
+.d-bar{background:var(--rose);}
+.d-bar.off{background:#E3C4C9;}
+
+/* Trait tags: spaced pills, never run together */
+#panel-traits{display:inline-flex;flex-wrap:wrap;gap:.45rem;}
+.trait-badge{display:inline-block;padding:.28rem .7rem;border:1px solid #EFC9CE;font-weight:700;}
+
+/* Heat slider: dusty rose, no bright purple */
+.intensity-label{color:var(--rose-deep);}
+.roast-slider{background:#EFDDD8;}
+.roast-slider::-webkit-slider-thumb{background:radial-gradient(circle,#E8A7B2,var(--rose));border:2px solid var(--rose-deep);box-shadow:0 4px 14px rgba(194,109,122,.45);}
+.roast-slider::-moz-range-thumb{background:radial-gradient(circle,#E8A7B2,var(--rose));border:2px solid var(--rose-deep);box-shadow:0 4px 14px rgba(194,109,122,.45);}
+
+/* Tech-stack line (About) */
+.tech-stack{margin-top:.9rem;font-size:.85rem;font-weight:700;letter-spacing:.04em;color:var(--rose-deep);text-transform:lowercase;}
+
+/* FAQ cards: even heights, no mostly-empty look */
+.faq-grid{align-items:stretch;}
+.faq-card{height:100%;box-sizing:border-box;}
+
+/* Sample panel: content-sized, not a wide empty box */
+.sample-output{max-width:640px;}

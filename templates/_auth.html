@@ -113,6 +113,8 @@ function switchTab(tab) {
   document.getElementById('formForgot').classList.toggle('hidden', tab !== 'forgot');
   document.getElementById('tabLogin').classList.toggle('active', tab === 'login' || tab === 'forgot');
   document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
+  const divider = document.getElementById('authDivider');
+  if (divider) divider.style.display = tab === 'signup' ? 'none' : '';
   clearErrors();
 }
 

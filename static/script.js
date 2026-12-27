@@ -238,7 +238,7 @@ function initMoods() {
     const avatarEl = document.getElementById('panel-emoji');
     if (avatarEl) { avatarEl.textContent = m.emoji; avatarEl.style.animation='none'; setTimeout(()=>avatarEl.style.animation='',50); }
     const nameEl = document.getElementById('panel-name'); if (nameEl) nameEl.textContent = m.name;
-    const traitsEl = document.getElementById('panel-traits'); if (traitsEl) traitsEl.innerHTML = m.traits.map(t=>`<span class="trait-badge">${t}</span>`).join('');
+    const traitsEl = document.getElementById('panel-traits'); if (traitsEl) traitsEl.innerHTML = m.traits.map(t=>`<span class="trait-badge">${t}</span>`).join(' ');
     const descEl = document.getElementById('panel-desc'); if (descEl) descEl.textContent = m.desc;
     const quoteEl = document.getElementById('panel-quote'); if (quoteEl) quoteEl.textContent = m.quote;
     const panel = document.getElementById('personality-panel');
@@ -247,7 +247,7 @@ function initMoods() {
 
   function updateSlider(val) {
     const pct = ((val-1)/9)*100;
-    if (slider) slider.style.background = `linear-gradient(to right,#7c3aed 0%,#a855f7 ${pct}%,#2d2d3d ${pct}%,#2d2d3d 100%)`;
+    if (slider) slider.style.background = `linear-gradient(to right,#C26D7A 0%,#9E4A58 ${pct}%,#EFDDD8 ${pct}%,#EFDDD8 100%)`;
     if (valDisplay) valDisplay.childNodes[0].textContent = val;
     if (levelDisplay) levelDisplay.textContent = INTENSITY_LABELS[val] || 'MAX';
   }

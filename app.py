@@ -460,7 +460,7 @@ def _send_verification_email(user, pending=None):
         "This link works once and expires in 24 hours. "
         "If you did not create a CookedGPT account, ignore this email — "
         "no account can be used until the address is verified.\n\n"
-        "— CookedGPT (built by Tanvi Patel)"
+        "— CookedGPT"
     )
     sent = send_email(user.email, "Verify your CookedGPT email", body)
     with _rate_limit_lock:
@@ -481,7 +481,7 @@ def _send_password_reset_email(user):
         "This link works once and expires in 1 hour. "
         "If you did not ask for this, ignore this email — your password "
         "stays unchanged.\n\n"
-        "— CookedGPT (built by Tanvi Patel)"
+        "— CookedGPT"
     )
     return send_email(user.email, "Reset your CookedGPT password", body)
 
