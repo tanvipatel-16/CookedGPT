@@ -4,12 +4,12 @@
 
 // ── MOOD DATA ──────────────────────────────────────────────────────
 const MOODS = {
-  diva:            { emoji:'👑', name:'DIVA',           tagline:'MAIN CHARACTER DISORDER',   traits:['DRAMATIC','ICONIC','RUTHLESS'],       desc:'Treats everyone like a background extra. You are clearly not the main character of your own story.',                        quote:'"Honey, the audacity. And yet — still not enough."',             danger:3 },
-  savage:          { emoji:'🔥', name:'SAVAGE',         tagline:'ZERO MERCY PROTOCOL',       traits:['BRUTAL','UNFILTERED','DIRECT'],        desc:'Raw, unfiltered, zero mercy. Says the thing everyone else was too scared to say.',                                            quote:'"No sugarcoating. Just the truth you\'ve been avoiding."',        danger:5 },
-  sigma:           { emoji:'😶', name:'SIGMA',          tagline:'LONE WOLF SUPREMACY',       traits:['COLD','DETACHED','SUPERIOR'],          desc:'Observes everything, cares about nothing. Delivers roasts with the calm of someone who has already won.',                      quote:'"I didn\'t say it was your fault. I said it was you."',           danger:4 },
-  'indian-parents':{ emoji:'🪔', name:'INDIAN PARENTS', tagline:'SHARMA JI KA BETA ENERGY', traits:['GUILT','COMPARISON','LOVE+DESTROY'],   desc:'Beta, we only say this because we love you. Now why is Sharma ji\'s son already a doctor and you\'re still doing this?',       quote:'"Log kya kahenge? Have you even thought about that?"',             danger:4 },
-  pookie:          { emoji:'🩷', name:'POOKIE',         tagline:'SWEET BUT STABBY',          traits:['CUTE','PASSIVE-AGGRESSIVE','LETHAL'],  desc:'Calls you babe while emotionally dismantling you. Every sentence starts soft and ends with a knife.',                          quote:'"Aww pookie... you really thought that was going to work? Cute."', danger:3 },
-  iced:            { emoji:'🧊', name:'ICED',           tagline:'ABSOLUTE ZERO EMOTION',     traits:['FROZEN','SURGICAL','FINAL'],           desc:'No yelling. No drama. Just one calm sentence that ends everything. Ice-cold precision.',                                        quote:'"I have nothing to say. That\'s the point."',                     danger:4 },
+  diva:            { emoji:'👑', name:'DIVA',           tagline:'MAIN CHARACTER DISORDER',   traits:['DRAMATIC','ICONIC','RUTHLESS'],       desc:'Main-character energy.',                        quote:'"Honey, the audacity. And yet — still not enough."',             danger:3 },
+  savage:          { emoji:'🔥', name:'SAVAGE',         tagline:'ZERO MERCY PROTOCOL',       traits:['BRUTAL','UNFILTERED','DIRECT'],        desc:'No filter, no mercy.',                                            quote:'"No sugarcoating. Just the truth you\'ve been avoiding."',        danger:5 },
+  sigma:           { emoji:'😶', name:'SIGMA',          tagline:'LONE WOLF SUPREMACY',       traits:['COLD','DETACHED','SUPERIOR'],          desc:'Cold & unbothered.',                      quote:'"I didn\'t say it was your fault. I said it was you."',           danger:4 },
+  'indian-parents':{ emoji:'🪔', name:'INDIAN PARENTS', tagline:'SHARMA JI KA BETA ENERGY', traits:['GUILT','COMPARISON','LOVE+DESTROY'],   desc:'Log kya kahenge, beta.', quote:'"Log kya kahenge? Have you even thought about that?"',             danger:4 },
+  pookie:          { emoji:'🩷', name:'POOKIE',         tagline:'SWEET BUT STABBY',          traits:['CUTE','PASSIVE-AGGRESSIVE','LETHAL'],  desc:'Soft voice, sharp knife.',                          quote:'"Aww pookie... you really thought that was going to work? Cute."', danger:3 },
+  iced:            { emoji:'🧊', name:'ICED',           tagline:'ABSOLUTE ZERO EMOTION',     traits:['FROZEN','SURGICAL','FINAL'],           desc:'One calm sentence. Done.',                                        quote:'"I have nothing to say. That\'s the point."',                     danger:4 },
 };
 
 const INTENSITY_LABELS = {1:'MILD',2:'MILD',3:'WARM',4:'WARM',5:'MEDIUM',6:'SPICY',7:'WELL DONE',8:'EXTRA HOT',9:'NUCLEAR',10:'OBLITERATED'};
@@ -701,8 +701,9 @@ function initChat() {
   if (deleteConfirm) {
     deleteConfirm.addEventListener('click', async () => {
       const password = deletePassword ? deletePassword.value : '';
+      const deleteMode = deletePassword ? deletePassword.dataset.deleteMode : 'password';
       if (!password) {
-        if (deleteError) deleteError.textContent = 'Enter your password to confirm deletion.';
+        if (deleteError) deleteError.textContent = deleteMode === 'confirm' ? 'Type DELETE to confirm deletion.' : 'Enter your password to confirm deletion.';
         return;
       }
       deleteConfirm.disabled = true;
@@ -711,7 +712,7 @@ function initChat() {
         const res = await fetch('/account/delete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password })
+          body: JSON.stringify(deleteMode === 'confirm' ? { confirm: password } : { password })
         });
         const data = await res.json();
         if (res.ok && data.success) {

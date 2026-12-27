@@ -20,6 +20,7 @@
     </div>
     <h1>{{ heading }}</h1>
     <p class="auth-page-message">{{ message }}</p>
+    {% if mode not in ("reset_form", "google_not_configured") %}{% include "_google_button.html" %}{% endif %}
 
     {% if mode == "reset_form" %}
     <div class="auth-field">

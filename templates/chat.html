@@ -47,9 +47,15 @@
     <button type="button" id="deleteAccountBtn" class="delete-account-btn">Delete account</button>
     <div id="deleteAccountPanel" class="delete-account-panel hidden" role="alertdialog" aria-labelledby="deleteAccountTitle" aria-describedby="deleteAccountWarning">
       <h4 id="deleteAccountTitle">Delete your account?</h4>
+      {% if user and user.password_hash %}
       <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Enter your password to confirm.</p>
       <label for="deleteAccountPassword">Password</label>
-      <input type="password" id="deleteAccountPassword" autocomplete="current-password" placeholder="Your password">
+      <input type="password" id="deleteAccountPassword" data-delete-mode="password" autocomplete="current-password" placeholder="Your password">
+      {% else %}
+      <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Type DELETE to confirm.</p>
+      <label for="deleteAccountPassword">Type DELETE</label>
+      <input type="text" id="deleteAccountPassword" data-delete-mode="confirm" autocomplete="off" placeholder="DELETE">
+      {% endif %}
       <p id="deleteAccountError" class="delete-account-error" role="alert" aria-live="polite"></p>
       <div class="delete-account-actions">
         <button type="button" id="deleteAccountCancel" class="delete-cancel-btn">Keep my account</button>
@@ -83,12 +89,12 @@
         <div class="session-label" style="font-family:'Space Mono',monospace;">
           SESSION · <span class="purple" id="session-name">SAVAGE</span> · <span class="purple" id="session-heat">7/10</span>
         </div>
-        <div class="session-sub">Anything you say can and will be used against you.</div>
+        <div class="session-sub">Say anything.</div>
       </div>
       <div class="message-wrap">
         <div class="msg-avatar" id="intro-avatar">🔥</div>
         <div class="msg-bubble">
-          <p class="msg-text" id="intro-msg">Connection established. Persona loaded. Ready when you are.</p>
+          <p class="msg-text" id="intro-msg">Ready when you are.</p>
           <p class="msg-time" style="font-family:'Space Mono',monospace;">JUST NOW</p>
         </div>
       </div>

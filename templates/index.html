@@ -24,28 +24,18 @@
 
 <main id="main">
 <div class="page-header">
-  <div class="step-badge" style="font-family:'Space Mono',monospace;"><strong>STEP 01</strong> · SELECT YOUR AI</div>
   <h1 class="page-title">CHOOSE YOUR<br><span class="chaos">CHAOS MOOD</span></h1>
-  <p class="page-desc">Six personalities. Six entirely different ways to ruin your evening. Pick the energy. Set the heat. Step into the kitchen.</p>
+  <p class="page-desc">Pick a mood. Set the heat.</p>
   {% if user %}
-  <p class="auth-note">✅ You're logged in — pick a mood and begin roasting.</p>
   {% else %}
-  <p class="auth-note">👀 Browsing is open: pick a mood, set the heat and try a <strong>sample roast</strong> below. A real personalized roast needs a free account — we'll remember your mood and intensity through sign-up.</p>
   {% endif %}
-  <div class="cooking-badge">
-    <div class="cooking-emojis">👑🔥😶</div>
-    <div>
-      <div class="cooking-label" style="font-family:'Space Mono',monospace;">THE LINEUP</div>
-      <div class="cooking-count"><span class="purple">6</span> personalities</div>
-    </div>
-  </div>
 </div>
 
 <div class="moods-grid">
 
   <div class="mood-card diva" data-mood="diva" role="button" tabindex="0" aria-pressed="false" aria-label="Select diva mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">01 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">01</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-diva"></div>
@@ -61,7 +51,7 @@
 
   <div class="mood-card savage selected" data-mood="savage" role="button" tabindex="0" aria-pressed="false" aria-label="Select savage mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">02 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">02</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-savage"></div>
@@ -77,7 +67,7 @@
 
   <div class="mood-card sigma" data-mood="sigma" role="button" tabindex="0" aria-pressed="false" aria-label="Select sigma mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">03 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">03</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-sigma"></div>
@@ -93,7 +83,7 @@
 
   <div class="mood-card indian-parents" data-mood="indian-parents" role="button" tabindex="0" aria-pressed="false" aria-label="Select Indian Parents mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">04 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">04</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-indian-parents"></div>
@@ -109,7 +99,7 @@
 
   <div class="mood-card pookie" data-mood="pookie" role="button" tabindex="0" aria-pressed="false" aria-label="Select pookie mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">05 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">05</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-pookie"></div>
@@ -125,7 +115,7 @@
 
   <div class="mood-card iced" data-mood="iced" role="button" tabindex="0" aria-pressed="false" aria-label="Select iced mood">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">06 · PERSONALITY</span>
+      <span class="card-num" style="font-family:'Space Mono',monospace;">06</span>
       <div class="danger-meter">
         <span style="font-family:'Space Mono',monospace;">DANGER</span>
         <div class="danger-bars" id="danger-iced"></div>
@@ -153,8 +143,7 @@
           <span class="trait-badge">DIRECT</span>
         </span>
       </div>
-      <p class="panel-desc" id="panel-desc">Raw, unfiltered, zero mercy. Says the thing everyone else was too scared to say.</p>
-      <p class="panel-quote" id="panel-quote">"No sugarcoating. Just the truth you've been avoiding."</p>
+      <p class="panel-desc" id="panel-desc">No filter, no mercy.</p>
     </div>
   </div>
   <hr class="panel-divider">
@@ -171,7 +160,7 @@
         <div class="intensity-val" style="font-family:'Space Mono',monospace;"><span id="intensity-val">7</span><small> / 10</small></div>
         <div class="intensity-level" style="font-family:'Space Mono',monospace;" id="intensity-level">WELL DONE</div>
       </div>
-      <button class="btn-begin" id="begin-btn" type="button">{% if user %}BEGIN ROASTING →{% else %}SIGN UP &amp; BEGIN ROASTING →{% endif %}</button>
+      <button class="btn-begin" id="begin-btn" type="button">BEGIN ROASTING →</button>
     </div>
   </div>
   <div class="sample-box">
@@ -182,12 +171,12 @@
         <input type="text" id="sample-name" class="sample-name-input" maxlength="24" autocomplete="off" placeholder="e.g. Asha">
       </label>
     </div>
-    <span class="sample-hint">Pre-written samples that follow your mood + heat · no account · no AI call · your name stays in your browser and is never sent or stored</span>
+    <span class="sample-hint">Pre-written · no account · name stays in your browser</span>
     <div class="sample-output hidden" id="sample-output" aria-live="polite">
       <div class="sample-label" style="font-family:'Space Mono',monospace;">SAMPLE ROAST · <span id="sample-meta"></span></div>
       <p class="sample-text" id="sample-text"></p>
       {% if not user %}
-      <p class="sample-cta">Want one written about <em>you</em>? <a href="#" onclick="openAuth('signup'); return false;">Sign up</a> and get cooked properly.</p>
+      <p class="sample-cta">Want yours? <a href="#" onclick="openAuth('signup'); return false;">Sign up</a></p>
       {% endif %}
     </div>
   </div>

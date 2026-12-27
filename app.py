@@ -17,6 +17,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from groq import Groq
 from models import db, User, ChatSession, ChatMessage
 import json
+import requests
 
 # ── LOGGING ─────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -194,8 +195,10 @@ def current_user():
             session.pop("user_id", None)
             return None
         if not getattr(user, "email_verified", True):
-            session.clear()
-            return None
+            # No verification gating: older unverified accounts are
+            # grandfathered in instead of being locked out.
+            user.email_verified = True
+            db.session.commit()
         if session.get("auth_version", 0) != (getattr(user, "auth_version", 0) or 0):
             # Password was reset elsewhere; this session is stale.
             session.clear()
@@ -253,10 +256,9 @@ def chat():
     return render_template("chat.html", user=user, mood=mood, intensity=intensity, active_session_id=session_id)
 
 # ── AUTH HELPERS: VALIDATION, TOKENS, EMAIL, RATE LIMITS ───────────
-# A random "anything@gmail.com" passes any format check, so format
-# validation alone cannot prove ownership. Real proof is the
-# verification link emailed to the address: new accounts stay
-# unverified (and cannot log in) until that link is clicked.
+# Signup/login are deliberately simple: a valid email format and
+# password are enough to continue straight to chat. No email
+# verification step gates the account.
 DISPOSABLE_EMAIL_DOMAINS = {
     "mailinator.com", "tempmail.com", "temp-mail.org", "temp-mail.com",
     "10minutemail.com", "guerrillamail.com", "guerrillamailblock.com",
@@ -272,8 +274,7 @@ _EMAIL_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$")
 def validate_email(email):
     """Return an error message, or None if the address is well-formed.
 
-    Strict format check only — ownership is proven by the emailed
-    verification link, not by this function.
+    Strict format check (plus disposable-domain block).
     """
     if not email or len(email) > 254 or any(c.isspace() for c in email):
         return "Please enter a valid email address."
@@ -327,7 +328,7 @@ def _find_user_by_token(hash_column, token):
     return user
 
 def _pending_params(data):
-    """Validated mood/intensity to carry through verification/login."""
+    """Validated mood/intensity to carry through login."""
     mood = (data or {}).get("mood")
     if mood not in PERSONAS:
         return {}
@@ -492,32 +493,15 @@ def signup():
         return _too_many()
 
     existing = User.query.filter_by(email=email).first()
-    if existing and existing.email_verified:
-        return jsonify({"success": False, "message": "Account already exists with this email. Please login."}), 409
     if existing:
-        # Unverified account: treat signup as a resend request instead
-        # of creating a duplicate or revealing more than necessary.
-        sent = _send_verification_email(existing, _pending_params(data))
-        return jsonify({
-            "success": True,
-            "verification_required": True,
-            "email_sent": sent,
-            "message": (
-                "This email is already registered but not verified yet. "
-                "We sent a fresh verification link — check your inbox and spam folder."
-                if sent else
-                "This email is registered but not verified, and the verification "
-                "email could not be sent because email setup is still pending. "
-                "Please try again later."
-            ),
-        }), 200
+        return jsonify({"success": False, "message": "Account already exists with this email. Please login."}), 409
 
     try:
         user = User(
             email=email,
             password_hash=generate_password_hash(password),
             name=name,
-            email_verified=False,
+            email_verified=True,
         )
         db.session.add(user)
         db.session.commit()
@@ -526,26 +510,11 @@ def signup():
         logger.error("Signup DB error: %s", type(e).__name__)
         return jsonify({"success": False, "message": "Failed to create account. Please try again."}), 500
 
-    # Not logged in yet: the emailed link is the proof of ownership.
-    sent = _send_verification_email(user, _pending_params(data))
-    if sent:
-        message = (
-            "Account created. We emailed a verification link to "
-            f"{email} — click it within 24 hours, then log in. "
-            "Check your spam folder if it does not arrive."
-        )
-    else:
-        message = (
-            "Account created, but the verification email could not be sent "
-            "because email setup is still pending. You cannot log in until "
-            "the address is verified — please try resending later."
-        )
-    return jsonify({
-        "success": True,
-        "verification_required": True,
-        "email_sent": sent,
-        "message": message,
-    }), 201
+    # Logged in immediately — straight to chat, no verification step.
+    session.permanent = True
+    session["user_id"] = user.id
+    session["auth_version"] = user.auth_version or 0
+    return jsonify({"success": True, "name": user.name, "email": user.email, "avatar": user.avatar}), 201
 
 # ── AUTH: VERIFY EMAIL ───────────────────────────────────────────────
 @app.route("/verify-email")
@@ -557,14 +526,14 @@ def verify_email():
         return render_template(
             "auth_page.html", user=None, mode="verify_error",
             heading="That link is cooked.",
-            message="This verification link is invalid or has already been used. Log in and use the resend option to get a fresh link.",
+            message="This link is invalid or has already been used. Just log in — no verification is needed.",
             pending=pending,
         ), 400
     if not user.verification_token_expires_at or user.verification_token_expires_at < datetime.utcnow():
         return render_template(
             "auth_page.html", user=None, mode="verify_error",
             heading="That link expired.",
-            message="Verification links last 24 hours. Log in and use the resend option to get a fresh link.",
+            message="This link expired. Just log in — no verification is needed.",
             pending=pending,
         ), 400
     user.email_verified = True
@@ -573,8 +542,8 @@ def verify_email():
     db.session.commit()
     return render_template(
         "auth_page.html", user=None, mode="verify_success",
-        heading="Email verified. 🔥",
-        message="Your CookedGPT account is active. Log in and get cooked.",
+        heading="You are in. 🔥",
+        message="Log in and get cooked.",
         pending=pending,
     )
 
@@ -608,7 +577,7 @@ def forgot_password():
         return _generic_email_response()
     if not validate_email(email):
         user = User.query.filter_by(email=email).first()
-        if user:
+        if user and user.password_hash:
             _send_password_reset_email(user)
     return _generic_email_response()
 
@@ -678,18 +647,144 @@ def login():
     if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
         return jsonify({"success": False, "message": "Invalid email or password"}), 401
     if not user.email_verified:
-        # Only revealed after the correct password, so verification
-        # status is not leaked to strangers.
-        return jsonify({
-            "success": False,
-            "code": "email_not_verified",
-            "message": "Your email is not verified yet. Click the verification link we emailed you, or resend it below.",
-        }), 403
+        # Grandfather accounts created during the verification era.
+        user.email_verified = True
+        db.session.commit()
 
     session.permanent = True
     session["user_id"] = user.id
     session["auth_version"] = user.auth_version or 0
     return jsonify({"success": True, "name": user.name, "email": user.email, "avatar": user.avatar})
+
+
+# ── AUTH: GOOGLE SIGN-IN ─────────────────────────────────────────────
+# Explicit OAuth2 authorization-code flow. Google verifies the email
+# on our own site (popup/redirect), so no verification email/link is
+# needed and fake addresses cannot register. Secrets come only from
+# GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET in the environment.
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+
+def _google_config():
+    client_id = (os.environ.get("GOOGLE_CLIENT_ID") or "").strip()
+    client_secret = (os.environ.get("GOOGLE_CLIENT_SECRET") or "").strip()
+    if not client_id or not client_secret:
+        return None
+    return {"client_id": client_id, "client_secret": client_secret}
+
+def _google_redirect_uri():
+    return _app_base_url() + "/auth/google/callback"
+
+def _google_error(message, status=400, mode="google_error"):
+    pending = session.get("google_pending") or {}
+    return render_template(
+        "auth_page.html", user=None, mode=mode,
+        heading="Google login hit a snag.",
+        message=message, pending=pending,
+    ), status
+
+@app.route("/auth/google")
+def google_login():
+    pending = _pending_params(request.args)
+    if pending:
+        session["google_pending"] = pending
+    config = _google_config()
+    if not config:
+        return _google_error(
+            "Google login is not set up yet. Use email and password below for now.",
+            status=200, mode="google_not_configured",
+        )
+    state = secrets.token_urlsafe(32)
+    session["google_oauth_state"] = state
+    params = {
+        "client_id": config["client_id"],
+        "redirect_uri": _google_redirect_uri(),
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+        "prompt": "select_account",
+        "access_type": "online",
+    }
+    return redirect(GOOGLE_AUTH_URL + "?" + urlencode(params))
+
+@app.route("/auth/google/callback")
+def google_callback():
+    expected_state = session.pop("google_oauth_state", None)
+    state = request.args.get("state") or ""
+    if not expected_state or not secrets.compare_digest(expected_state, state):
+        logger.warning("Google login rejected: bad state")
+        return _google_error("That Google login link expired. Please try again.")
+    if request.args.get("error"):
+        logger.warning("Google login not completed: %s", request.args.get("error"))
+        return _google_error("Google login was cancelled. Please try again.")
+    code = request.args.get("code") or ""
+    config = _google_config()
+    if not code or not config:
+        logger.warning("Google login rejected: missing code or config")
+        return _google_error("Google login could not finish. Please try again.")
+
+    try:
+        token_res = requests.post(GOOGLE_TOKEN_URL, data={
+            "code": code,
+            "client_id": config["client_id"],
+            "client_secret": config["client_secret"],
+            "redirect_uri": _google_redirect_uri(),
+            "grant_type": "authorization_code",
+        }, timeout=10)
+        token_res.raise_for_status()
+        access_token = (token_res.json() or {}).get("access_token")
+        if not access_token:
+            raise ValueError("no access token")
+        info_res = requests.get(
+            GOOGLE_USERINFO_URL,
+            headers={"Authorization": "Bearer " + access_token},
+            timeout=10,
+        )
+        info_res.raise_for_status()
+        info = info_res.json() or {}
+    except Exception as e:
+        # Never log tokens, codes or secrets — only the failure type.
+        logger.warning("Google login exchange failed: %s", type(e).__name__)
+        return _google_error("Google login could not finish. Please try again.", status=502)
+
+    google_id = str(info.get("sub") or "").strip()
+    email = str(info.get("email") or "").strip().lower()
+    email_verified = info.get("email_verified") is True or str(info.get("email_verified")).lower() == "true"
+    if not google_id or not email or not email_verified or validate_email(email):
+        logger.warning("Google login rejected: unverified or invalid profile")
+        return _google_error("Google could not verify that email. Please use a verified Google account.")
+
+    name = (str(info.get("name") or "").strip() or email.split("@")[0])[:120]
+    avatar = str(info.get("picture") or "").strip()[:500] or None
+    try:
+        user = User.query.filter_by(google_id=google_id).first()
+        if not user:
+            user = User.query.filter_by(email=email).first()
+            if user:
+                # Same verified email: link Google to the existing account.
+                user.google_id = google_id
+            else:
+                user = User(email=email, password_hash=None, google_id=google_id)
+                db.session.add(user)
+        user.email_verified = True
+        if name:
+            user.name = name
+        if avatar:
+            user.avatar = avatar
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        logger.error("Google login DB error: %s", type(e).__name__)
+        return _google_error("Google login could not finish. Please try again.", status=500)
+
+    session.permanent = True
+    session["user_id"] = user.id
+    session["auth_version"] = user.auth_version or 0
+    pending = session.pop("google_pending", None) or {}
+    if pending.get("mood") in PERSONAS:
+        return redirect(f"/chat?mood={pending['mood']}&intensity={pending.get('intensity', 7)}")
+    return redirect("/moods")
 
 # ── AUTH: LOGOUT ─────────────────────────────────────────────────────
 @app.route("/logout")
@@ -893,9 +988,8 @@ def delete_session(session_id):
 def _migrate_user_columns():
     """Add auth columns to an existing users table (SQLite + Postgres).
 
-    Existing accounts are grandfathered as email_verified so nobody who
-    signed up before verification existed is locked out. New signups
-    are created unverified by the signup route.
+    Accounts are not gated on email verification; the column is
+    kept only so existing databases need no destructive migration.
     """
     from sqlalchemy import inspect, text
     inspector = inspect(db.engine)

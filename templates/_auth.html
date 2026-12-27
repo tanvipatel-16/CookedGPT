@@ -9,6 +9,8 @@
       <span>COOKEDGPT</span>
     </div>
 
+    {% include "_google_button.html" %}
+
     <!-- TABS -->
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="tabLogin" onclick="switchTab('login')">Login</button>
@@ -27,7 +29,6 @@
       </div>
       <div class="auth-error" id="loginError" role="alert" aria-live="polite"></div>
       <div class="auth-success" id="loginSuccess" role="status" aria-live="polite"></div>
-      <button type="button" class="auth-resend hidden" id="resendVerificationBtn" onclick="doResendVerification()">Resend verification email</button>
       <button type="button" class="auth-submit" id="loginSubmit" onclick="doLogin()">
         <span id="loginBtnText">Login</span>
       </button>
@@ -49,7 +50,6 @@
         <label for="signupPassword">Password</label>
         <input type="password" id="signupPassword" placeholder="Min 8 characters" autocomplete="new-password" required minlength="8">
       </div>
-      <p class="auth-hint">We email you a verification link — your account activates only after you click it. Use a real email address you can receive mail at.</p>
       <div class="auth-error" id="signupError" role="alert" aria-live="polite"></div>
       <div class="auth-success" id="signupSuccess" role="status" aria-live="polite"></div>
       <button type="button" class="auth-submit" id="signupSubmit" onclick="doSignup()">
@@ -60,7 +60,7 @@
 
     <!-- FORGOT PASSWORD FORM -->
     <div class="auth-form hidden" id="formForgot">
-      <p class="auth-hint">Enter your account email and we will send a password reset link. It works once and expires in 1 hour.</p>
+      <p class="auth-hint">We will email you a reset link (valid 1 hour).</p>
       <div class="auth-field">
         <label for="forgotEmail">Email</label>
         <input type="email" id="forgotEmail" placeholder="your@email.com" autocomplete="email" required>
@@ -105,6 +105,9 @@ function afterAuthRedirect() {
 
 // ── AUTH MODAL ──────────────────────────────────────────────────────
 function openAuth(tab) {
+  const googleBtn = document.getElementById('googleLoginBtn');
+  const pending = pendingRoast();
+  if (googleBtn) googleBtn.href = pending ? `/auth/google?mood=${pending.mood}&intensity=${pending.intensity}` : '/auth/google';
   document.getElementById('authOverlay').classList.add('active');
   switchTab(tab || 'login');
   setTimeout(() => {
@@ -173,9 +176,6 @@ async function doLogin() {
       setTimeout(afterAuthRedirect, 800);
     } else {
       showError('loginError', data.message || 'Login failed');
-      if (data.code === 'email_not_verified') {
-        document.getElementById('resendVerificationBtn').classList.remove('hidden');
-      }
       setLoading('loginSubmit', 'loginBtnText', false, 'Login');
     }
   } catch(e) {
@@ -199,12 +199,7 @@ async function doSignup() {
       body: JSON.stringify({ name, email, password, ...(pendingRoast() || {}) })
     });
     const data = await res.json();
-    if (data.success && data.verification_required) {
-      // Account exists but is not active until the emailed link is clicked.
-      showSuccess('signupSuccess', data.message || 'Check your email to verify your account.');
-      showToast('Check your email to verify 📩');
-      setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
-    } else if (data.success) {
+    if (data.success) {
       showToast('Account created! Welcome 🔥');
       setTimeout(afterAuthRedirect, 800);
     } else {
@@ -215,25 +210,6 @@ async function doSignup() {
     showError('signupError', 'Server error. Try again.');
     setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
   }
-}
-
-async function doResendVerification() {
-  const email = document.getElementById('loginEmail').value.trim();
-  if (!email) { showError('loginError', 'Enter your email first, then resend.'); return; }
-  const btn = document.getElementById('resendVerificationBtn');
-  btn.disabled = true;
-  try {
-    const res = await fetch('/resend-verification', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, ...(pendingRoast() || {}) })
-    });
-    const data = await res.json();
-    showSuccess('loginSuccess', data.message || 'If that email has an account, a verification email is on its way.');
-  } catch(e) {
-    showError('loginError', 'Server error. Try again.');
-  }
-  btn.disabled = false;
 }
 
 async function doForgotPassword() {
