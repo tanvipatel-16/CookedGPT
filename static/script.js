@@ -289,7 +289,7 @@ function initMoods() {
   // personalised with a first name that never leaves the browser.
   const sampleBtn = document.getElementById('sample-btn');
   const sampleAnotherBtn = document.getElementById('sample-another-btn');
-  const sampleNameInput = document.getElementById('sample-name');
+  const sampleNameInput = document.getElementById('sample-roast-nickname');
   let sampleIndex = 0;
   let sampleShown = false;
 
@@ -328,6 +328,19 @@ function initMoods() {
     });
   }
   if (sampleNameInput) {
+    // Browsers sometimes ignore autocomplete="off" and autofill a saved
+    // email into name-like fields. The input starts readonly (autofill
+    // skips readonly fields) and becomes editable on focus; any
+    // email-like value that still lands there is cleared. The nickname
+    // is only ever read client-side for the sample text.
+    const clearAutofilledEmail = () => {
+      if (sampleNameInput.value.includes('@')) sampleNameInput.value = '';
+    };
+    clearAutofilledEmail();
+    setTimeout(clearAutofilledEmail, 400);
+    sampleNameInput.addEventListener('focus', () => {
+      sampleNameInput.removeAttribute('readonly');
+    });
     sampleNameInput.addEventListener('input', () => {
       if (sampleShown) renderSample();
     });
