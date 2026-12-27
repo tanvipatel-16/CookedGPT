@@ -1,5 +1,11 @@
+import hashlib
 import os
+import re
 import secrets
+import smtplib
+import threading
+from email.message import EmailMessage
+from urllib.parse import urlencode
 import logging
 import time
 import tempfile
@@ -133,7 +139,7 @@ def _after_request(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    if request.path.startswith(("/chat", "/auth", "/account", "/login", "/signup", "/logout")):
+    if request.path.startswith(("/chat", "/auth", "/account", "/login", "/signup", "/logout", "/verify-email", "/resend-verification", "/forgot-password", "/reset-password")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
@@ -187,6 +193,13 @@ def current_user():
         if not user:
             session.pop("user_id", None)
             return None
+        if not getattr(user, "email_verified", True):
+            session.clear()
+            return None
+        if session.get("auth_version", 0) != (getattr(user, "auth_version", 0) or 0):
+            # Password was reset elsewhere; this session is stale.
+            session.clear()
+            return None
         return user
     except Exception:
         return None
@@ -239,27 +252,273 @@ def chat():
     session_id = request.args.get("session_id")
     return render_template("chat.html", user=user, mood=mood, intensity=intensity, active_session_id=session_id)
 
+# ── AUTH HELPERS: VALIDATION, TOKENS, EMAIL, RATE LIMITS ───────────
+# A random "anything@gmail.com" passes any format check, so format
+# validation alone cannot prove ownership. Real proof is the
+# verification link emailed to the address: new accounts stay
+# unverified (and cannot log in) until that link is clicked.
+DISPOSABLE_EMAIL_DOMAINS = {
+    "mailinator.com", "tempmail.com", "temp-mail.org", "temp-mail.com",
+    "10minutemail.com", "guerrillamail.com", "guerrillamailblock.com",
+    "yopmail.com", "throwawaymail.com", "throwaway.email", "getnada.com",
+    "trashmail.com", "fakeinbox.com", "sharklasers.com", "dispostable.com",
+    "maildrop.cc", "mintemail.com", "mohmal.com", "tempinbox.com",
+    "emailondeck.com", "spamgourmet.com", "mytemp.email", "tempmailo.com",
+    "burnermail.io", "inboxkitten.com", "mailnesia.com", "anonaddy.me",
+}
+_EMAIL_LOCAL_RE = re.compile(r"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+$")
+_EMAIL_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$")
+
+def validate_email(email):
+    """Return an error message, or None if the address is well-formed.
+
+    Strict format check only — ownership is proven by the emailed
+    verification link, not by this function.
+    """
+    if not email or len(email) > 254 or any(c.isspace() for c in email):
+        return "Please enter a valid email address."
+    if email.count("@") != 1:
+        return "Please enter a valid email address."
+    local, domain = email.rsplit("@", 1)
+    if not local or len(local) > 64 or local.startswith(".") or local.endswith(".") or ".." in local:
+        return "Please enter a valid email address."
+    if not _EMAIL_LOCAL_RE.match(local):
+        return "Please enter a valid email address."
+    labels = domain.split(".")
+    if len(labels) < 2 or len(domain) > 253:
+        return "Please enter a valid email address."
+    for label in labels:
+        if not label or len(label) > 63 or not _EMAIL_LABEL_RE.match(label):
+            return "Please enter a valid email address."
+    tld = labels[-1]
+    if len(tld) < 2 or not tld.isalpha():
+        return "Please enter a valid email address."
+    domain_l = domain.lower()
+    if domain_l in DISPOSABLE_EMAIL_DOMAINS or any(
+        domain_l.endswith("." + d) for d in DISPOSABLE_EMAIL_DOMAINS
+    ):
+        return "Disposable email addresses are not accepted. Please use a real email address you can receive mail at."
+    return None
+
+def validate_password(password):
+    if not password or len(password) < 8:
+        return "Password must be at least 8 characters."
+    if len(password) > 128:
+        return "Password must be 128 characters or fewer."
+    return None
+
+def _hash_token(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+def _new_token():
+    token = secrets.token_urlsafe(32)
+    return token, _hash_token(token)
+
+def _find_user_by_token(hash_column, token):
+    if not token or len(token) > 200:
+        return None
+    digest = _hash_token(token)
+    user = User.query.filter(hash_column == digest).first()
+    if not user:
+        return None
+    stored = getattr(user, hash_column.key)
+    if not stored or not secrets.compare_digest(stored, digest):
+        return None
+    return user
+
+def _pending_params(data):
+    """Validated mood/intensity to carry through verification/login."""
+    mood = (data or {}).get("mood")
+    if mood not in PERSONAS:
+        return {}
+    try:
+        intensity = min(10, max(1, int((data or {}).get("intensity", 7))))
+    except (TypeError, ValueError):
+        intensity = 7
+    return {"mood": mood, "intensity": intensity}
+
+def _app_base_url():
+    base = (os.environ.get("APP_BASE_URL") or "").strip().rstrip("/")
+    if base.startswith(("https://", "http://")):
+        return base
+    return request.host_url.rstrip("/")
+
+def _smtp_config():
+    host = (os.environ.get("SMTP_HOST") or "").strip()
+    sender = (os.environ.get("SMTP_FROM") or "").strip()
+    username = (os.environ.get("SMTP_USERNAME") or "").strip()
+    password = os.environ.get("SMTP_PASSWORD") or ""
+    if not host or not sender:
+        return None
+    if username and not password:
+        return None
+    try:
+        port = int(os.environ.get("SMTP_PORT") or 587)
+    except ValueError:
+        port = 587
+    def _flag(name, default):
+        value = os.environ.get(name)
+        if value is None:
+            return default
+        return value.strip().lower() in ("1", "true", "yes", "on")
+    use_ssl = _flag("SMTP_USE_SSL", port == 465)
+    use_tls = _flag("SMTP_USE_TLS", not use_ssl)
+    return {
+        "host": host, "port": port, "username": username,
+        "password": password, "from": sender,
+        "use_ssl": use_ssl, "use_tls": use_tls and not use_ssl,
+    }
+
+def send_email(to_address, subject, body):
+    """Send plain-text mail via SMTP env vars. Returns True on success.
+
+    Credentials come only from the environment (Render), never code.
+    When SMTP is not configured this logs a warning and returns False;
+    callers must stay honest about that instead of faking success.
+    """
+    config = _smtp_config()
+    if not config:
+        logger.warning("SMTP is not configured (SMTP_HOST/SMTP_FROM missing); email not sent.")
+        return False
+    message = EmailMessage()
+    message["From"] = config["from"]
+    message["To"] = to_address
+    message["Subject"] = subject
+    message.set_content(body)
+    try:
+        smtp_class = smtplib.SMTP_SSL if config["use_ssl"] else smtplib.SMTP
+        with smtp_class(config["host"], config["port"], timeout=10) as server:
+            if config["use_tls"]:
+                server.starttls()
+            if config["username"]:
+                server.login(config["username"], config["password"])
+            server.send_message(message)
+        return True
+    except Exception as e:
+        logger.error("Email send failed: %s", type(e).__name__)
+        return False
+
+def _send_verification_email(user, pending=None):
+    token, digest = _new_token()
+    user.verification_token_hash = digest
+    user.verification_token_expires_at = datetime.utcnow() + timedelta(hours=24)
+    db.session.commit()
+    params = {"token": token}
+    params.update(pending or {})
+    link = f"{_app_base_url()}/verify-email?{urlencode(params)}"
+    body = (
+        f"Hi {user.name or 'there'},\n\n"
+        "Welcome to CookedGPT. Confirm this email address to activate "
+        "your account and start roasting:\n\n"
+        f"{link}\n\n"
+        "This link works once and expires in 24 hours. "
+        "If you did not create a CookedGPT account, ignore this email — "
+        "no account can be used until the address is verified.\n\n"
+        "— CookedGPT (built by Tanvi Patel)"
+    )
+    sent = send_email(user.email, "Verify your CookedGPT email", body)
+    with _rate_limit_lock:
+        _resend_last_sent[user.email] = time.time()
+    return sent
+
+def _send_password_reset_email(user):
+    token, digest = _new_token()
+    user.password_reset_token_hash = digest
+    user.password_reset_expires_at = datetime.utcnow() + timedelta(hours=1)
+    db.session.commit()
+    link = f"{_app_base_url()}/reset-password?{urlencode({'token': token})}"
+    body = (
+        f"Hi {user.name or 'there'},\n\n"
+        "Someone asked to reset the password for your CookedGPT account. "
+        "Set a new password here:\n\n"
+        f"{link}\n\n"
+        "This link works once and expires in 1 hour. "
+        "If you did not ask for this, ignore this email — your password "
+        "stays unchanged.\n\n"
+        "— CookedGPT (built by Tanvi Patel)"
+    )
+    return send_email(user.email, "Reset your CookedGPT password", body)
+
+# In-memory rate limiting (per process; enough for a single Render
+# instance and honest about its limits). Keys are bucket + IP/email.
+_rate_limit_store = {}
+_rate_limit_lock = threading.Lock()
+_resend_last_sent = {}
+
+def _client_ip():
+    return request.remote_addr or "unknown"
+
+def _rate_limited(bucket, key, limit, window_seconds):
+    now = time.time()
+    store_key = f"{bucket}:{key}"
+    with _rate_limit_lock:
+        hits = [t for t in _rate_limit_store.get(store_key, []) if now - t < window_seconds]
+        if len(hits) >= limit:
+            _rate_limit_store[store_key] = hits
+            return True
+        hits.append(now)
+        _rate_limit_store[store_key] = hits
+        return False
+
+def _too_many():
+    return jsonify({
+        "success": False,
+        "message": "Too many attempts. Please wait a few minutes and try again.",
+    }), 429
+
+def _generic_email_response():
+    # Same response whether or not the address has an account, so the
+    # endpoint cannot be used to enumerate registered emails.
+    return jsonify({
+        "success": True,
+        "message": "If that email address has a CookedGPT account, an email is on its way. Check your inbox and spam folder.",
+    })
+
 # ── AUTH: SIGNUP ─────────────────────────────────────────────────────
 @app.route("/signup", methods=["POST"])
 def signup():
     data = request.get_json(silent=True) or {}
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
-    name = (data.get("name") or (email.split("@")[0] if "@" in email else "User")).strip()
+    name = (data.get("name") or (email.split("@")[0] if "@" in email else "User")).strip()[:120]
 
-    if not email or not password:
-        return jsonify({"success": False, "message": "Email and password required"}), 400
-    if "@" not in email or "." not in email.split("@")[-1]:
-        return jsonify({"success": False, "message": "Please enter a valid email address"}), 400
-    if len(password) < 6:
-        return jsonify({"success": False, "message": "Password must be at least 6 characters"}), 400
+    email_error = validate_email(email)
+    if email_error:
+        return jsonify({"success": False, "message": email_error}), 400
+    password_error = validate_password(password)
+    if password_error:
+        return jsonify({"success": False, "message": password_error}), 400
+    if _rate_limited("signup-ip", _client_ip(), 10, 3600):
+        return _too_many()
 
     existing = User.query.filter_by(email=email).first()
-    if existing:
+    if existing and existing.email_verified:
         return jsonify({"success": False, "message": "Account already exists with this email. Please login."}), 409
+    if existing:
+        # Unverified account: treat signup as a resend request instead
+        # of creating a duplicate or revealing more than necessary.
+        sent = _send_verification_email(existing, _pending_params(data))
+        return jsonify({
+            "success": True,
+            "verification_required": True,
+            "email_sent": sent,
+            "message": (
+                "This email is already registered but not verified yet. "
+                "We sent a fresh verification link — check your inbox and spam folder."
+                if sent else
+                "This email is registered but not verified, and the verification "
+                "email could not be sent because email setup is still pending. "
+                "Please try again later."
+            ),
+        }), 200
 
     try:
-        user = User(email=email, password_hash=generate_password_hash(password), name=name)
+        user = User(
+            email=email,
+            password_hash=generate_password_hash(password),
+            name=name,
+            email_verified=False,
+        )
         db.session.add(user)
         db.session.commit()
     except Exception as e:
@@ -267,9 +526,141 @@ def signup():
         logger.error("Signup DB error: %s", type(e).__name__)
         return jsonify({"success": False, "message": "Failed to create account. Please try again."}), 500
 
-    session.permanent = True
-    session["user_id"] = user.id
-    return jsonify({"success": True, "name": user.name, "email": user.email, "avatar": user.avatar})
+    # Not logged in yet: the emailed link is the proof of ownership.
+    sent = _send_verification_email(user, _pending_params(data))
+    if sent:
+        message = (
+            "Account created. We emailed a verification link to "
+            f"{email} — click it within 24 hours, then log in. "
+            "Check your spam folder if it does not arrive."
+        )
+    else:
+        message = (
+            "Account created, but the verification email could not be sent "
+            "because email setup is still pending. You cannot log in until "
+            "the address is verified — please try resending later."
+        )
+    return jsonify({
+        "success": True,
+        "verification_required": True,
+        "email_sent": sent,
+        "message": message,
+    }), 201
+
+# ── AUTH: VERIFY EMAIL ───────────────────────────────────────────────
+@app.route("/verify-email")
+def verify_email():
+    token = request.args.get("token") or ""
+    pending = _pending_params(request.args)
+    user = _find_user_by_token(User.verification_token_hash, token)
+    if not user:
+        return render_template(
+            "auth_page.html", user=None, mode="verify_error",
+            heading="That link is cooked.",
+            message="This verification link is invalid or has already been used. Log in and use the resend option to get a fresh link.",
+            pending=pending,
+        ), 400
+    if not user.verification_token_expires_at or user.verification_token_expires_at < datetime.utcnow():
+        return render_template(
+            "auth_page.html", user=None, mode="verify_error",
+            heading="That link expired.",
+            message="Verification links last 24 hours. Log in and use the resend option to get a fresh link.",
+            pending=pending,
+        ), 400
+    user.email_verified = True
+    user.verification_token_hash = None
+    user.verification_token_expires_at = None
+    db.session.commit()
+    return render_template(
+        "auth_page.html", user=None, mode="verify_success",
+        heading="Email verified. 🔥",
+        message="Your CookedGPT account is active. Log in and get cooked.",
+        pending=pending,
+    )
+
+@app.route("/resend-verification", methods=["POST"])
+def resend_verification():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    if _rate_limited("resend-ip", _client_ip(), 10, 3600):
+        return _too_many()
+    if _rate_limited("resend-email", email, 3, 3600):
+        return _generic_email_response()
+    # 60-second cooldown per address, still with a generic response.
+    with _rate_limit_lock:
+        last = _resend_last_sent.get(email, 0)
+    if time.time() - last < 60:
+        return _generic_email_response()
+    if not validate_email(email):
+        user = User.query.filter_by(email=email).first()
+        if user and not user.email_verified:
+            _send_verification_email(user, _pending_params(data))
+    return _generic_email_response()
+
+# ── AUTH: FORGOT / RESET PASSWORD ────────────────────────────────────
+@app.route("/forgot-password", methods=["POST"])
+def forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    if _rate_limited("forgot-ip", _client_ip(), 10, 3600):
+        return _too_many()
+    if _rate_limited("forgot-email", email, 5, 3600):
+        return _generic_email_response()
+    if not validate_email(email):
+        user = User.query.filter_by(email=email).first()
+        if user:
+            _send_password_reset_email(user)
+    return _generic_email_response()
+
+@app.route("/reset-password")
+def reset_password_page():
+    token = request.args.get("token") or ""
+    user = _find_user_by_token(User.password_reset_token_hash, token)
+    if not user or not user.password_reset_expires_at or user.password_reset_expires_at < datetime.utcnow():
+        return render_template(
+            "auth_page.html", user=None, mode="reset_error",
+            heading="That link is cooked.",
+            message="This password reset link is invalid, expired, or has already been used. Request a fresh one from the login form.",
+            pending={},
+        ), 400
+    return render_template(
+        "auth_page.html", user=None, mode="reset_form",
+        heading="Set a new password",
+        message="Choose a new password for your CookedGPT account.",
+        token=token, pending={},
+    )
+
+@app.route("/reset-password", methods=["POST"])
+def reset_password():
+    data = request.get_json(silent=True) or {}
+    token = data.get("token") or ""
+    password = data.get("password") or ""
+    if _rate_limited("reset-ip", _client_ip(), 10, 3600):
+        return _too_many()
+    password_error = validate_password(password)
+    if password_error:
+        return jsonify({"success": False, "message": password_error}), 400
+    user = _find_user_by_token(User.password_reset_token_hash, token)
+    if not user or not user.password_reset_expires_at or user.password_reset_expires_at < datetime.utcnow():
+        return jsonify({
+            "success": False,
+            "message": "This password reset link is invalid, expired, or has already been used.",
+        }), 400
+    user.password_hash = generate_password_hash(password)
+    user.password_reset_token_hash = None
+    user.password_reset_expires_at = None
+    user.verification_token_hash = None
+    user.verification_token_expires_at = None
+    # Clicking the emailed link also proves ownership of the address.
+    user.email_verified = True
+    # Invalidate every existing signed-in session for this account.
+    user.auth_version = (user.auth_version or 0) + 1
+    db.session.commit()
+    session.clear()
+    return jsonify({
+        "success": True,
+        "message": "Password updated. Log in with your new password.",
+    })
 
 # ── AUTH: LOGIN ──────────────────────────────────────────────────────
 @app.route("/login", methods=["POST"])
@@ -280,13 +671,24 @@ def login():
 
     if not email or not password:
         return jsonify({"success": False, "message": "Email and password required"}), 400
+    if _rate_limited("login", f"{_client_ip()}:{email}", 10, 900):
+        return _too_many()
 
     user = User.query.filter_by(email=email).first()
     if not user or not user.password_hash or not check_password_hash(user.password_hash, password):
         return jsonify({"success": False, "message": "Invalid email or password"}), 401
+    if not user.email_verified:
+        # Only revealed after the correct password, so verification
+        # status is not leaked to strangers.
+        return jsonify({
+            "success": False,
+            "code": "email_not_verified",
+            "message": "Your email is not verified yet. Click the verification link we emailed you, or resend it below.",
+        }), 403
 
     session.permanent = True
     session["user_id"] = user.id
+    session["auth_version"] = user.auth_version or 0
     return jsonify({"success": True, "name": user.name, "email": user.email, "avatar": user.avatar})
 
 # ── AUTH: LOGOUT ─────────────────────────────────────────────────────
@@ -306,7 +708,7 @@ def logout():
 def auth_status():
     user = current_user()
     if user:
-        return jsonify({"logged_in": True, "name": user.name, "email": user.email, "avatar": user.avatar})
+        return jsonify({"logged_in": True, "name": user.name, "email": user.email, "avatar": user.avatar, "email_verified": bool(user.email_verified)})
     return jsonify({"logged_in": False})
 
 # ── AUTH: DELETE ACCOUNT ─────────────────────────────────────────────
@@ -488,8 +890,37 @@ def delete_session(session_id):
     return jsonify({"success": True})
 
 # ── BOOT ─────────────────────────────────────────────────────────────
+def _migrate_user_columns():
+    """Add auth columns to an existing users table (SQLite + Postgres).
+
+    Existing accounts are grandfathered as email_verified so nobody who
+    signed up before verification existed is locked out. New signups
+    are created unverified by the signup route.
+    """
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    if "users" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("users")}
+    is_postgres = db.engine.dialect.name.startswith("postgres")
+    true_default = "TRUE" if is_postgres else "1"
+    additions = {
+        "email_verified": f"BOOLEAN NOT NULL DEFAULT {true_default}",
+        "verification_token_hash": "VARCHAR(64)",
+        "verification_token_expires_at": "TIMESTAMP",
+        "password_reset_token_hash": "VARCHAR(64)",
+        "password_reset_expires_at": "TIMESTAMP",
+        "auth_version": "INTEGER NOT NULL DEFAULT 0",
+    }
+    with db.engine.begin() as connection:
+        for column, definition in additions.items():
+            if column not in existing:
+                connection.execute(text(f"ALTER TABLE users ADD COLUMN {column} {definition}"))
+                logger.info("Migration: added users.%s", column)
+
 with app.app_context():
     db.create_all()
+    _migrate_user_columns()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
