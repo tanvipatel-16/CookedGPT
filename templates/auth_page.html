@@ -20,23 +20,7 @@
     </div>
     <h1>{{ heading }}</h1>
     <p class="auth-page-message">{{ message }}</p>
-    {% if mode not in ("reset_form", "google_not_configured") %}{% include "_google_button.html" %}{% endif %}
-
-    {% if mode == "reset_form" %}
-    <div class="auth-field">
-      <label for="newPassword">New password</label>
-      <input type="password" id="newPassword" placeholder="Min 8 characters" autocomplete="new-password" required minlength="8">
-    </div>
-    <div class="auth-field">
-      <label for="confirmPassword">Confirm new password</label>
-      <input type="password" id="confirmPassword" placeholder="Repeat it" autocomplete="new-password" required minlength="8">
-    </div>
-    <div class="auth-error" id="resetError" role="alert" aria-live="polite"></div>
-    <div class="auth-success" id="resetSuccess" role="status" aria-live="polite"></div>
-    <button type="button" class="auth-submit" id="resetSubmit" onclick="doResetPassword()">
-      <span id="resetBtnText">Set new password</span>
-    </button>
-    {% endif %}
+    {% if mode != "google_not_configured" %}{% include "_google_button.html" %}{% endif %}
 
     <p class="auth-switch">
       {% if pending and pending.mood %}
@@ -51,49 +35,6 @@
 
 {% include "_footer.html" %}
 
-{% if mode == "reset_form" %}
-<script>
-const RESET_TOKEN = {{ token | tojson }};
-async function doResetPassword() {
-  const password = document.getElementById('newPassword').value;
-  const confirm = document.getElementById('confirmPassword').value;
-  const errorEl = document.getElementById('resetError');
-  const successEl = document.getElementById('resetSuccess');
-  const btn = document.getElementById('resetSubmit');
-  errorEl.style.display = 'none';
-  successEl.style.display = 'none';
-  function fail(msg) { errorEl.textContent = msg; errorEl.style.display = 'block'; }
-  if (password.length < 8) { fail('Password must be at least 8 characters.'); return; }
-  if (password !== confirm) { fail('Passwords do not match.'); return; }
-  btn.disabled = true;
-  document.getElementById('resetBtnText').textContent = 'Please wait...';
-  try {
-    const res = await fetch('/reset-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: RESET_TOKEN, password })
-    });
-    const data = await res.json();
-    if (data.success) {
-      successEl.textContent = data.message;
-      successEl.style.display = 'block';
-      setTimeout(() => { window.location.href = '/?auth=login'; }, 1200);
-    } else {
-      fail(data.message || 'Could not reset password.');
-      btn.disabled = false;
-      document.getElementById('resetBtnText').textContent = 'Set new password';
-    }
-  } catch (e) {
-    fail('Server error. Try again.');
-    btn.disabled = false;
-    document.getElementById('resetBtnText').textContent = 'Set new password';
-  }
-}
-document.addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') doResetPassword();
-});
-</script>
-{% endif %}
 <script src="{{ url_for('static', filename='analytics-consent.js') }}"></script>
 </body>
 </html>

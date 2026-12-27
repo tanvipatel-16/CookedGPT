@@ -12,16 +12,15 @@ class User(db.Model):
     avatar        = db.Column(db.String(500), nullable=True)
     google_id     = db.Column(db.String(120), unique=True, nullable=True)
     created_at    = db.Column(db.DateTime, default=datetime.utcnow)
-    # Email verification + password reset. Only SHA-256 hashes of the
-    # single-use tokens are stored, never the tokens themselves.
-    # Existing accounts are grandfathered as verified by the startup
-    # migration in app.py; new signups start unverified.
+    # Legacy columns from the removed email verification / password
+    # reset feature. Kept (unused) so existing databases need no
+    # destructive migration; the app sends no email.
     email_verified                = db.Column(db.Boolean, nullable=False, default=False)
     verification_token_hash       = db.Column(db.String(64), nullable=True, index=True)
     verification_token_expires_at = db.Column(db.DateTime, nullable=True)
     password_reset_token_hash     = db.Column(db.String(64), nullable=True, index=True)
     password_reset_expires_at     = db.Column(db.DateTime, nullable=True)
-    # Bumped on password reset so other signed-in sessions are invalidated.
+    # Session generation; bumping it invalidates signed-in sessions.
     auth_version                  = db.Column(db.Integer, nullable=False, default=0)
 
     sessions = db.relationship('ChatSession', backref='user', lazy=True, cascade='all, delete-orphan')

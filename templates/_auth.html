@@ -28,11 +28,9 @@
         <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" required>
       </div>
       <div class="auth-error" id="loginError" role="alert" aria-live="polite"></div>
-      <div class="auth-success" id="loginSuccess" role="status" aria-live="polite"></div>
       <button type="button" class="auth-submit" id="loginSubmit" onclick="doLogin()">
         <span id="loginBtnText">Login</span>
       </button>
-      <p class="auth-switch"><a href="#" onclick="switchTab('forgot'); return false;">Forgot password?</a></p>
       <p class="auth-switch">Don't have an account? <a href="#" onclick="switchTab('signup'); return false;">Sign Up</a></p>
     </div>
 
@@ -42,20 +40,6 @@
       <p class="auth-switch">Already have an account? <a href="#" onclick="switchTab('login'); return false;">Login</a></p>
     </div>
 
-    <!-- FORGOT PASSWORD FORM -->
-    <div class="auth-form hidden" id="formForgot">
-      <p class="auth-hint">We will email you a reset link (valid 1 hour).</p>
-      <div class="auth-field">
-        <label for="forgotEmail">Email</label>
-        <input type="email" id="forgotEmail" placeholder="your@email.com" autocomplete="email" required>
-      </div>
-      <div class="auth-error" id="forgotError" role="alert" aria-live="polite"></div>
-      <div class="auth-success" id="forgotSuccess" role="status" aria-live="polite"></div>
-      <button type="button" class="auth-submit" id="forgotSubmit" onclick="doForgotPassword()">
-        <span id="forgotBtnText">Send reset link</span>
-      </button>
-      <p class="auth-switch">Remembered it? <a href="#" onclick="switchTab('login'); return false;">Login</a></p>
-    </div>
   </div>
 </div>
 
@@ -95,9 +79,7 @@ function openAuth(tab) {
   document.getElementById('authOverlay').classList.add('active');
   switchTab(tab || 'login');
   setTimeout(() => {
-    const input = tab === 'forgot'
-        ? document.getElementById('forgotEmail')
-        : document.getElementById('loginEmail');
+    const input = document.getElementById('loginEmail');
     if (input) input.focus();
   }, 200);
 }
@@ -110,8 +92,7 @@ function closeAuth() {
 function switchTab(tab) {
   document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
   document.getElementById('formSignup').classList.toggle('hidden', tab !== 'signup');
-  document.getElementById('formForgot').classList.toggle('hidden', tab !== 'forgot');
-  document.getElementById('tabLogin').classList.toggle('active', tab === 'login' || tab === 'forgot');
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
   document.getElementById('tabSignup').classList.toggle('active', tab === 'signup');
   const divider = document.getElementById('authDivider');
   if (divider) divider.style.display = tab === 'signup' ? 'none' : '';
@@ -119,18 +100,13 @@ function switchTab(tab) {
 }
 
 function clearErrors() {
-  ['loginError','forgotError','loginSuccess','forgotSuccess'].forEach(id => {
+  ['loginError'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.textContent = ''; el.style.display = 'none'; }
   });
 }
 
 function showError(id, msg) {
-  const el = document.getElementById(id);
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
-}
-
-function showSuccess(id, msg) {
   const el = document.getElementById(id);
   if (el) { el.textContent = msg; el.style.display = 'block'; }
 }
@@ -168,29 +144,6 @@ async function doLogin() {
   }
 }
 
-async function doForgotPassword() {
-  const email = document.getElementById('forgotEmail').value.trim();
-  if (!email) { showError('forgotError', 'Please enter your email.'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('forgotError', 'That email address does not look valid.'); return; }
-  setLoading('forgotSubmit', 'forgotBtnText', true, 'Send reset link');
-  try {
-    const res = await fetch('/forgot-password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showSuccess('forgotSuccess', data.message);
-    } else {
-      showError('forgotError', data.message || 'Could not send reset link.');
-    }
-  } catch(e) {
-    showError('forgotError', 'Server error. Try again.');
-  }
-  setLoading('forgotSubmit', 'forgotBtnText', false, 'Send reset link');
-}
-
 // Close on overlay click
 document.getElementById('authOverlay').addEventListener('click', function(e) {
   if (e.target === this) closeAuth();
@@ -203,8 +156,7 @@ document.addEventListener('keydown', function(e) {
   if (e.key === 'Enter') {
     const overlay = document.getElementById('authOverlay');
     if (!overlay.classList.contains('active')) return;
-    if (!document.getElementById('formForgot').classList.contains('hidden')) doForgotPassword();
-    else if (!document.getElementById('formLogin').classList.contains('hidden')) doLogin();
+    if (!document.getElementById('formLogin').classList.contains('hidden')) doLogin();
   }
 });
 
