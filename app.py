@@ -5,6 +5,7 @@ import secrets
 import smtplib
 import threading
 from email.message import EmailMessage
+from email.utils import parseaddr
 from urllib.parse import urlencode
 import logging
 import time
@@ -370,13 +371,57 @@ def _smtp_config():
         "use_ssl": use_ssl, "use_tls": use_tls and not use_ssl,
     }
 
-def send_email(to_address, subject, body):
-    """Send plain-text mail via SMTP env vars. Returns True on success.
+def _send_email_brevo(api_key, to_address, subject, body):
+    """Send plain-text mail via Brevo's transactional HTTP API.
 
-    Credentials come only from the environment (Render), never code.
-    When SMTP is not configured this logs a warning and returns False;
-    callers must stay honest about that instead of faking success.
+    Used when BREVO_API_KEY is set: Render's free plan blocks outbound
+    SMTP, but HTTPS works. The sender identity still comes from
+    SMTP_FROM (e.g. 'CookedGPT <you@example.com>'), which must be a
+    verified sender/domain in Brevo. Never log the key or the body
+    (bodies contain single-use token links) — status code only.
     """
+    sender_name, sender_email = parseaddr((os.environ.get("SMTP_FROM") or "").strip())
+    if not sender_email or "@" not in sender_email:
+        logger.warning("BREVO_API_KEY is set but SMTP_FROM has no valid sender email; email not sent.")
+        return False
+    payload = {
+        "sender": {"name": sender_name or "CookedGPT", "email": sender_email},
+        "to": [{"email": to_address}],
+        "subject": subject,
+        "textContent": body,
+    }
+    try:
+        response = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            json=payload,
+            timeout=10,
+        )
+    except Exception as e:
+        logger.error("Brevo email send failed: %s", type(e).__name__)
+        return False
+    if response.status_code in (200, 201):
+        logger.info("Email sent via Brevo API (status %s).", response.status_code)
+        return True
+    logger.error("Brevo email send failed with status %s.", response.status_code)
+    return False
+
+def send_email(to_address, subject, body):
+    """Send plain-text mail. Returns True on success.
+
+    If BREVO_API_KEY is set, sends via Brevo's HTTP API; otherwise
+    falls back to SMTP env vars unchanged. Credentials come only from
+    the environment (Render), never code. When neither is configured
+    this logs a warning and returns False; callers must stay honest
+    about that instead of faking success.
+    """
+    brevo_api_key = (os.environ.get("BREVO_API_KEY") or "").strip()
+    if brevo_api_key:
+        return _send_email_brevo(brevo_api_key, to_address, subject, body)
     config = _smtp_config()
     if not config:
         logger.warning("SMTP is not configured (SMTP_HOST/SMTP_FROM missing); email not sent.")

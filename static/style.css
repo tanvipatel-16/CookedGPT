@@ -1794,3 +1794,54 @@ a{color:inherit;}
 .google-g{width:20px;height:20px;flex:none;}
 .auth-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-family:'Quicksand',sans-serif;font-size:.8rem;font-weight:700;text-transform:lowercase;margin:2px 0 16px;}
 .auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--line);}
+
+/* ══════════ HERO + MOBILE LAYOUT FIX (2026-12-27 screenshots) ══════════
+   Desktop hero was spread full-width with the title clipped at the right
+   edge; mobile "begin roasting" overflowed off-screen. Layout only —
+   Coquette Cream colours/fonts and all functions unchanged. */
+
+/* Hero: one balanced, centred composition instead of edge-to-edge sprawl */
+.hero{
+  max-width:1180px;margin:0 auto;width:100%;
+  grid-template-columns:240px minmax(0,1fr) 260px;
+  gap:2rem;align-items:center;
+  padding:2.75rem clamp(1rem,3vw,2.5rem) 3rem;
+}
+.hero-pot,.hero-center,.hero-steps{min-width:0;}
+.hero-center{align-items:center;text-align:center;}
+.hero-serving{
+  display:inline-block;font-size:.68rem;letter-spacing:.18em;
+  color:var(--rose-deep);text-transform:lowercase;margin-bottom:.9rem;
+}
+.hero-title{
+  font-size:clamp(3rem,5.2vw,4.6rem);max-width:100%;
+  overflow-wrap:normal;word-break:normal;
+}
+.hero-sub{max-width:100%;}
+.hero-desc{margin-left:auto;margin-right:auto;}
+.hero-pot-img{width:170px;height:170px;max-width:100%;}
+.hero-steps .step-card{width:100%;}
+
+/* Intensity row: button must shrink/wrap inside its container, never push out */
+.intensity-row{min-width:0;}
+.intensity-left{min-width:0;}
+.intensity-right{min-width:0;max-width:100%;}
+.btn-begin{min-width:0;max-width:100%;}
+
+@media(max-width:1024px){
+  .hero{grid-template-columns:minmax(0,1fr);max-width:760px;}
+  .hero-pot,.hero-steps{display:none;}
+}
+@media(max-width:700px){
+  .hero{padding:1.8rem 1rem 2.2rem;}
+  .hero-title{font-size:clamp(2.3rem,11vw,3.2rem);}
+  /* value + button share the row: button takes the remaining width */
+  .intensity-right{width:100%;display:flex;align-items:center;gap:1rem;}
+  .intensity-right>div{flex:none;}
+  .btn-begin{flex:1 1 auto;width:auto;justify-content:center;padding-left:.8rem;padding-right:.8rem;}
+  .personality-panel{margin-left:.75rem;margin-right:.75rem;padding:1.2rem 1rem;}
+  .moods-grid,.page-header{padding-left:.75rem;padding-right:.75rem;}
+  .sample-box{padding:1rem;}
+  .btn-sample{width:100%;justify-content:center;}
+  .btn-begin:hover{transform:none;}
+}
