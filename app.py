@@ -520,46 +520,15 @@ def _generic_email_response():
         "message": "If that email address has a CookedGPT account, an email is on its way. Check your inbox and spam folder.",
     })
 
-# ── AUTH: SIGNUP ─────────────────────────────────────────────────────
+# ── AUTH: SIGNUP (Google only) ───────────────────────────────────────
 @app.route("/signup", methods=["POST"])
 def signup():
-    data = request.get_json(silent=True) or {}
-    email = (data.get("email") or "").strip().lower()
-    password = data.get("password") or ""
-    name = (data.get("name") or (email.split("@")[0] if "@" in email else "User")).strip()[:120]
-
-    email_error = validate_email(email)
-    if email_error:
-        return jsonify({"success": False, "message": email_error}), 400
-    password_error = validate_password(password)
-    if password_error:
-        return jsonify({"success": False, "message": password_error}), 400
-    if _rate_limited("signup-ip", _client_ip(), 10, 3600):
-        return _too_many()
-
-    existing = User.query.filter_by(email=email).first()
-    if existing:
-        return jsonify({"success": False, "message": "Account already exists with this email. Please login."}), 409
-
-    try:
-        user = User(
-            email=email,
-            password_hash=generate_password_hash(password),
-            name=name,
-            email_verified=True,
-        )
-        db.session.add(user)
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        logger.error("Signup DB error: %s", type(e).__name__)
-        return jsonify({"success": False, "message": "Failed to create account. Please try again."}), 500
-
-    # Logged in immediately — straight to chat, no verification step.
-    session.permanent = True
-    session["user_id"] = user.id
-    session["auth_version"] = user.auth_version or 0
-    return jsonify({"success": True, "name": user.name, "email": user.email, "avatar": user.avatar}), 201
+    # New accounts are created only via Continue with Google. Existing
+    # email/password accounts can still log in via /login.
+    return jsonify({
+        "success": False,
+        "message": "Sign up with Google — manual signup is closed.",
+    }), 403
 
 # ── AUTH: VERIFY EMAIL ───────────────────────────────────────────────
 @app.route("/verify-email")

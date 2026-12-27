@@ -36,25 +36,9 @@
       <p class="auth-switch">Don't have an account? <a href="#" onclick="switchTab('signup'); return false;">Sign Up</a></p>
     </div>
 
-    <!-- SIGNUP FORM -->
+    <!-- SIGNUP: Google only -->
     <div class="auth-form hidden" id="formSignup">
-      <div class="auth-field">
-        <label for="signupName">Name</label>
-        <input type="text" id="signupName" placeholder="Your name" autocomplete="name">
-      </div>
-      <div class="auth-field">
-        <label for="signupEmail">Email</label>
-        <input type="email" id="signupEmail" placeholder="your@email.com" autocomplete="email" required>
-      </div>
-      <div class="auth-field">
-        <label for="signupPassword">Password</label>
-        <input type="password" id="signupPassword" placeholder="Min 8 characters" autocomplete="new-password" required minlength="8">
-      </div>
-      <div class="auth-error" id="signupError" role="alert" aria-live="polite"></div>
-      <div class="auth-success" id="signupSuccess" role="status" aria-live="polite"></div>
-      <button type="button" class="auth-submit" id="signupSubmit" onclick="doSignup()">
-        <span id="signupBtnText">Create Account</span>
-      </button>
+      <p class="auth-hint">Sign up with Google — one tap, no password to remember.</p>
       <p class="auth-switch">Already have an account? <a href="#" onclick="switchTab('login'); return false;">Login</a></p>
     </div>
 
@@ -111,9 +95,7 @@ function openAuth(tab) {
   document.getElementById('authOverlay').classList.add('active');
   switchTab(tab || 'login');
   setTimeout(() => {
-    const input = tab === 'signup'
-      ? document.getElementById('signupName')
-      : tab === 'forgot'
+    const input = tab === 'forgot'
         ? document.getElementById('forgotEmail')
         : document.getElementById('loginEmail');
     if (input) input.focus();
@@ -135,7 +117,7 @@ function switchTab(tab) {
 }
 
 function clearErrors() {
-  ['loginError','signupError','forgotError','loginSuccess','signupSuccess','forgotSuccess'].forEach(id => {
+  ['loginError','forgotError','loginSuccess','forgotSuccess'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.textContent = ''; el.style.display = 'none'; }
   });
@@ -184,34 +166,6 @@ async function doLogin() {
   }
 }
 
-async function doSignup() {
-  const name = document.getElementById('signupName').value.trim();
-  const email = document.getElementById('signupEmail').value.trim();
-  const password = document.getElementById('signupPassword').value;
-  if (!email || !password) { showError('signupError', 'Please enter an email and a password.'); return; }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('signupError', 'That email address does not look valid.'); return; }
-  if (password.length < 8) { showError('signupError', 'Password must be at least 8 characters'); return; }
-  setLoading('signupSubmit', 'signupBtnText', true, 'Create Account');
-  try {
-    const res = await fetch('/signup', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, ...(pendingRoast() || {}) })
-    });
-    const data = await res.json();
-    if (data.success) {
-      showToast('Account created! Welcome 🔥');
-      setTimeout(afterAuthRedirect, 800);
-    } else {
-      showError('signupError', data.message || 'Signup failed');
-      setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
-    }
-  } catch(e) {
-    showError('signupError', 'Server error. Try again.');
-    setLoading('signupSubmit', 'signupBtnText', false, 'Create Account');
-  }
-}
-
 async function doForgotPassword() {
   const email = document.getElementById('forgotEmail').value.trim();
   if (!email) { showError('forgotError', 'Please enter your email.'); return; }
@@ -249,7 +203,6 @@ document.addEventListener('keydown', function(e) {
     if (!overlay.classList.contains('active')) return;
     if (!document.getElementById('formForgot').classList.contains('hidden')) doForgotPassword();
     else if (!document.getElementById('formLogin').classList.contains('hidden')) doLogin();
-    else doSignup();
   }
 });
 
