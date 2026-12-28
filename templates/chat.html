@@ -35,7 +35,7 @@
     <button id="newChat" class="new-cook-btn">+ New Cook</button>
 
     <div class="search-wrap">
-      <input type="text" placeholder="Search chats..." class="search-history" id="searchHistory">
+      <input type="text" placeholder="Search chats..." class="search-history" id="searchHistory" maxlength="100">
     </div>
 
     <div class="chat-history-list" id="chatHistory">
@@ -50,11 +50,11 @@
       {% if user and user.password_hash %}
       <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Enter your password to confirm.</p>
       <label for="deleteAccountPassword">Password</label>
-      <input type="password" id="deleteAccountPassword" data-delete-mode="password" autocomplete="current-password" placeholder="Your password">
+      <input type="password" id="deleteAccountPassword" data-delete-mode="password" autocomplete="current-password" placeholder="Your password" maxlength="256">
       {% else %}
       <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Type DELETE to confirm.</p>
       <label for="deleteAccountPassword">Type DELETE</label>
-      <input type="text" id="deleteAccountPassword" data-delete-mode="confirm" autocomplete="off" placeholder="DELETE">
+      <input type="text" id="deleteAccountPassword" data-delete-mode="confirm" autocomplete="off" placeholder="DELETE" maxlength="20">
       {% endif %}
       <p id="deleteAccountError" class="delete-account-error" role="alert" aria-live="polite"></p>
       <div class="delete-account-actions">
@@ -108,7 +108,7 @@
         <button class="quick-btn">Rate my life choices</button>
       </div>
       <div class="input-box">
-        <input type="text" class="chat-text-input" id="chat-input" placeholder="spill the drama..." autocomplete="off" enterkeyhint="send">
+        <input type="text" class="chat-text-input" id="chat-input" placeholder="spill the drama..." autocomplete="off" enterkeyhint="send" maxlength="1000">
         <button class="btn-send" id="send-btn">➤</button>
         <button class="btn-mic" id="mic-btn" type="button" title="Voice input">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
@@ -128,13 +128,13 @@
 <script>
 // Pass server data to JS
 window.COOKED_USER = {
-  name: "{{ user.name or user.email.split('@')[0] }}",
-  email: "{{ user.email }}",
-  avatar: "{{ user.avatar or '' }}"
+  name: {{ (user.name or user.email.split('@')[0])|tojson }},
+  email: {{ user.email|tojson }},
+  avatar: {{ (user.avatar or '')|tojson }}
 };
-window.COOKED_MOOD = "{{ mood }}";
-window.COOKED_INTENSITY = {{ intensity }};
-window.COOKED_SESSION_ID = {{ active_session_id or 'null' }};
+window.COOKED_MOOD = {{ mood|tojson }};
+window.COOKED_INTENSITY = {{ intensity|tojson }};
+window.COOKED_SESSION_ID = {{ active_session_id|tojson }};
 
 // Re-check authentication when page is shown (handles Back button / BFCache restore after logout)
 window.addEventListener('pageshow', function(event) {
