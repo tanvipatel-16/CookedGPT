@@ -420,6 +420,29 @@ function initChat() {
   const inputEl    = document.getElementById('chat-input');
   const sendBtn    = document.getElementById('send-btn');
   const messagesEl = document.getElementById('chat-messages');
+
+  // ── Phone keyboard: fit chat to the visible viewport ──────────
+  // iOS Safari overlays the keyboard without resizing 100dvh, so the
+  // input bar ended up hidden behind it. Track visualViewport and
+  // shrink the app height to what is actually visible.
+  (function fitToVisibleViewport() {
+    const vv = window.visualViewport;
+    if (!vv || !document.body.classList.contains('chat-page')) return;
+    let raf = null;
+    function apply() {
+      raf = null;
+      document.documentElement.style.setProperty('--app-height', vv.height + 'px');
+      const keyboardOpen = window.innerHeight - vv.height > 120;
+      document.body.classList.toggle('keyboard-open', keyboardOpen);
+      if (messagesEl) messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(apply); }
+    vv.addEventListener('resize', schedule);
+    vv.addEventListener('scroll', schedule);
+    window.addEventListener('orientationchange', schedule);
+    if (inputEl) inputEl.addEventListener('focus', () => setTimeout(schedule, 60));
+    apply();
+  })();
   if (inputEl) inputEl.placeholder = `Say something to ${mood.name.charAt(0)+mood.name.slice(1).toLowerCase()}...`;
 
   // ── Sidebar toggle ─────────────────────────────────────────────

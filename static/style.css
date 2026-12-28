@@ -1873,3 +1873,45 @@ a{color:inherit;}
 
 /* Sample panel: content-sized, not a wide empty box */
 .sample-output{max-width:640px;}
+
+/* ══════════ PHONE CHAT / KEYBOARD FIX (2026-12-28) ══════════
+   Keyboard used to cover the chat: heights were fixed 100vh/100dvh,
+   which iOS does not shrink for the keyboard. JS now sets
+   --app-height from visualViewport; layout is a flex column so the
+   input bar sits directly above the keyboard and messages shrink. */
+@media(max-width:768px){
+  html:has(body.chat-page),body.chat-page{height:var(--app-height,100dvh);overflow:hidden;}
+  .chat-layout{height:var(--app-height,100dvh);overflow:hidden;}
+  .chat-main{height:100%;min-height:0;margin-left:0;width:100%;}
+  .chat-topbar{padding:8px 10px;gap:8px;}
+  .btn-sidebar-toggle{width:44px;height:44px;flex-shrink:0;}
+  .active-persona{padding:.35rem .7rem;min-width:0;}
+  .active-persona-sub{display:none;}
+  .chat-messages{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:14px 12px 10px;gap:.7rem;overscroll-behavior:contain;}
+  .session-header{margin-bottom:.4rem;}
+  .session-emoji{font-size:1.6rem;}
+  .message-wrap{gap:7px;max-width:100%;}
+  .msg-avatar{width:24px;height:24px;font-size:.78rem;}
+  .msg-bubble{max-width:82%;padding:.65rem .85rem;}
+  .msg-text{font-size:.92rem;line-height:1.55;}
+  .chat-input-area{flex-shrink:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));}
+  .quick-prompts{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.45rem;
+    margin-bottom:.55rem;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .quick-prompts::-webkit-scrollbar{display:none;}
+  .quick-btn{flex-shrink:0;min-height:36px;padding:.4rem .85rem;}
+  .input-box{gap:8px;padding:6px 6px 6px 14px;border-radius:26px;min-height:52px;}
+  .chat-text-input{font-size:16px;min-width:0;} /* 16px stops iOS focus zoom */
+  .btn-send{width:44px;height:44px;min-width:44px;border-radius:50%;}
+  #mic-btn{width:44px;height:44px;min-width:44px;}
+  .chat-disclaimer{margin-top:.35rem;padding-bottom:0;}
+  /* Keyboard open: give every pixel to messages + input */
+  body.keyboard-open .quick-prompts,body.keyboard-open .chat-disclaimer{display:none;}
+  body.keyboard-open .chat-input-area{padding-bottom:8px;}
+  body.keyboard-open .session-header{display:none;}
+  /* Sidebar drawer */
+  .sidebar{width:min(84vw,300px);max-width:300px;height:var(--app-height,100dvh);
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;}
+  .search-history{font-size:16px;}
+  .sidebar-close-btn{width:44px;height:44px;}
+}
