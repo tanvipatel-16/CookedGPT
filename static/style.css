@@ -1915,3 +1915,12 @@ a{color:inherit;}
   .search-history{font-size:16px;}
   .sidebar-close-btn{width:44px;height:44px;}
 }
+
+/* Opening animation — page load only, then static */
+@keyframes cg-pop{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.05)}100%{opacity:1;transform:scale(1)}}
+@keyframes cg-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.logo-icon,.hero-pot-img{animation:cg-pop .5s ease both}
+.hero-title{animation:cg-rise .6s .15s ease both}
+.hero-sub,.hero-desc{animation:cg-rise .6s .3s ease both}
+.step-card,.mood-card,.sample-card{animation:cg-rise .6s .45s ease both}
+@media (prefers-reduced-motion:reduce){.logo-icon,.hero-pot-img,.hero-title,.hero-sub,.hero-desc,.step-card,.mood-card,.sample-card{animation:none}}
