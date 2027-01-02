@@ -452,7 +452,7 @@ function initChat() {
 
   if (window.innerWidth <= 768 && sidebar) sidebar.classList.add('collapsed');
 
-  if (toggleBtn) toggleBtn.addEventListener('click', () => sidebar && sidebar.classList.toggle('collapsed'));
+  if (toggleBtn) toggleBtn.addEventListener('click', () => { if (!sidebar) return; const c = sidebar.classList.toggle('collapsed'); toggleBtn.setAttribute('aria-expanded', c ? 'false' : 'true'); });
   if (closeBtn)  closeBtn.addEventListener('click',  () => sidebar && sidebar.classList.add('collapsed'));
 
   // ── Quick prompts ──────────────────────────────────────────────
@@ -522,7 +522,7 @@ function initChat() {
     const wakeTimer = setTimeout(() => {
       const bubble = typingEl ? typingEl.querySelector('.msg-bubble') : null;
       if (bubble) {
-        bubble.innerHTML = '<p class="msg-text" style="opacity:0.75;font-size:0.82em">☕ Waking up the server… first reply can take ~15 s</p>';
+        bubble.innerHTML = '<p class="msg-text waking">☕ Waking up the server… first reply can take ~15 s</p>';
       }
     }, 4000);
 
@@ -588,7 +588,7 @@ function initChat() {
         wrap.className = 'message-wrap';
         const av = document.createElement('div'); av.className = 'msg-avatar'; av.textContent = mood.emoji;
         const bubble = document.createElement('div'); bubble.className = 'msg-bubble';
-        bubble.innerHTML = `<p class="msg-text">${introMsgs[moodKey] || 'Ready when you are.'}</p><p class="msg-time" style="font-family:'Space Mono',monospace;">JUST NOW</p>`;
+        bubble.innerHTML = `<p class="msg-text">${introMsgs[moodKey] || 'Ready when you are.'}</p><p class="msg-time">JUST NOW</p>`;
         wrap.appendChild(av); wrap.appendChild(bubble);
         messagesEl.appendChild(wrap);
       }

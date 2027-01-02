@@ -13,9 +13,14 @@
 <meta property="og:title" content="Choose your chaos · CookedGPT">
 <meta property="og:description" content="Six personalities, one intensity slider. Try a sample roast, then sign up for the real cook.">
 <meta property="og:url" content="https://cookedgpt.creativeinfo.store/moods">
-<meta property="og:image" content="https://cookedgpt.creativeinfo.store/static/flame.svg">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cookedgpt.creativeinfo.store/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='flame.svg') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Quicksand:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-analytics="true">
@@ -33,99 +38,99 @@
 
 <div class="moods-grid">
 
-  <div class="mood-card diva" data-mood="diva" role="button" tabindex="0" aria-pressed="false" aria-label="Select diva mood">
+  <div class="mood-card diva" data-mood="diva" role="button" tabindex="0" aria-pressed="false">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">01</span>
+      <span class="card-num">01</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-diva"></div>
-        <div class="check-badge" style="display:none;">✓</div>
+        <div class="check-badge" hidden>✓</div>
       </div>
     </div>
-    <div class="card-emoji">👑</div>
+    <div class="card-emoji" aria-hidden="true">👑</div>
     <div class="card-bottom">
       <div class="card-name">DIVA</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">MAIN CHARACTER DISORDER</div>
+      <div class="card-tagline">MAIN CHARACTER DISORDER</div>
     </div>
   </div>
 
-  <div class="mood-card savage selected" data-mood="savage" role="button" tabindex="0" aria-pressed="false" aria-label="Select savage mood">
+  <div class="mood-card savage selected" data-mood="savage" role="button" tabindex="0" aria-pressed="true">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">02</span>
+      <span class="card-num">02</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-savage"></div>
         <div class="check-badge">✓</div>
       </div>
     </div>
-    <div class="card-emoji">🔥</div>
+    <div class="card-emoji" aria-hidden="true">🔥</div>
     <div class="card-bottom">
       <div class="card-name">SAVAGE</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">ZERO MERCY PROTOCOL</div>
+      <div class="card-tagline">ZERO MERCY PROTOCOL</div>
     </div>
   </div>
 
-  <div class="mood-card sigma" data-mood="sigma" role="button" tabindex="0" aria-pressed="false" aria-label="Select sigma mood">
+  <div class="mood-card sigma" data-mood="sigma" role="button" tabindex="0" aria-pressed="false">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">03</span>
+      <span class="card-num">03</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-sigma"></div>
-        <div class="check-badge" style="display:none;">✓</div>
+        <div class="check-badge" hidden>✓</div>
       </div>
     </div>
-    <div class="card-emoji">😶</div>
+    <div class="card-emoji" aria-hidden="true">😶</div>
     <div class="card-bottom">
       <div class="card-name">SIGMA</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">LONE WOLF SUPREMACY</div>
+      <div class="card-tagline">LONE WOLF SUPREMACY</div>
     </div>
   </div>
 
-  <div class="mood-card indian-parents" data-mood="indian-parents" role="button" tabindex="0" aria-pressed="false" aria-label="Select Indian Parents mood">
+  <div class="mood-card indian-parents" data-mood="indian-parents" role="button" tabindex="0" aria-pressed="false">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">04</span>
+      <span class="card-num">04</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-indian-parents"></div>
-        <div class="check-badge" style="display:none;">✓</div>
+        <div class="check-badge" hidden>✓</div>
       </div>
     </div>
-    <div class="card-emoji">🪔</div>
+    <div class="card-emoji" aria-hidden="true">🪔</div>
     <div class="card-bottom">
       <div class="card-name">INDIAN PARENTS</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">SHARMA JI KA BETA ENERGY</div>
+      <div class="card-tagline">SHARMA JI KA BETA ENERGY</div>
     </div>
   </div>
 
-  <div class="mood-card pookie" data-mood="pookie" role="button" tabindex="0" aria-pressed="false" aria-label="Select pookie mood">
+  <div class="mood-card pookie" data-mood="pookie" role="button" tabindex="0" aria-pressed="false">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">05</span>
+      <span class="card-num">05</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-pookie"></div>
-        <div class="check-badge" style="display:none;">✓</div>
+        <div class="check-badge" hidden>✓</div>
       </div>
     </div>
-    <div class="card-emoji">🩷</div>
+    <div class="card-emoji" aria-hidden="true">🩷</div>
     <div class="card-bottom">
       <div class="card-name">POOKIE</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">SWEET BUT STABBY</div>
+      <div class="card-tagline">SWEET BUT STABBY</div>
     </div>
   </div>
 
-  <div class="mood-card iced" data-mood="iced" role="button" tabindex="0" aria-pressed="false" aria-label="Select iced mood">
+  <div class="mood-card iced" data-mood="iced" role="button" tabindex="0" aria-pressed="false">
     <div class="card-top">
-      <span class="card-num" style="font-family:'Space Mono',monospace;">06</span>
+      <span class="card-num">06</span>
       <div class="danger-meter">
-        <span style="font-family:'Space Mono',monospace;">DANGER</span>
+        <span>DANGER</span>
         <div class="danger-bars" id="danger-iced"></div>
-        <div class="check-badge" style="display:none;">✓</div>
+        <div class="check-badge" hidden>✓</div>
       </div>
     </div>
-    <div class="card-emoji">🧊</div>
+    <div class="card-emoji" aria-hidden="true">🧊</div>
     <div class="card-bottom">
       <div class="card-name">ICED</div>
-      <div class="card-tagline" style="font-family:'Space Mono',monospace;">ABSOLUTE ZERO EMOTION</div>
+      <div class="card-tagline">ABSOLUTE ZERO EMOTION</div>
     </div>
   </div>
 
@@ -149,16 +154,16 @@
   <hr class="panel-divider">
   <div class="intensity-row">
     <div class="intensity-left">
-      <div class="intensity-label" style="font-family:'Space Mono',monospace;">ROAST INTENSITY</div>
+      <div class="intensity-label">ROAST INTENSITY</div>
       <input type="range" class="roast-slider" id="roast-slider" min="1" max="10" value="7" aria-label="Roast intensity" aria-valuemin="1" aria-valuemax="10" aria-valuenow="7">
-      <div class="slider-labels" style="font-family:'Space Mono',monospace;">
+      <div class="slider-labels">
         <span>MILD</span><span>MEDIUM</span><span>SPICY</span><span>NUCLEAR</span>
       </div>
     </div>
     <div class="intensity-right">
       <div>
-        <div class="intensity-val" style="font-family:'Space Mono',monospace;"><span id="intensity-val">7</span><small> / 10</small></div>
-        <div class="intensity-level" style="font-family:'Space Mono',monospace;" id="intensity-level">WELL DONE</div>
+        <div class="intensity-val"><span id="intensity-val">7</span><small> / 10</small></div>
+        <div class="intensity-level" id="intensity-level">WELL DONE</div>
       </div>
       <button class="btn-begin" id="begin-btn" type="button">BEGIN ROASTING →</button>
     </div>
@@ -173,10 +178,10 @@
     </div>
     <span class="sample-hint">Pre-written · no account · name stays in your browser</span>
     <div class="sample-output hidden" id="sample-output" aria-live="polite">
-      <div class="sample-label" style="font-family:'Space Mono',monospace;">SAMPLE ROAST · <span id="sample-meta"></span></div>
+      <div class="sample-label">SAMPLE ROAST · <span id="sample-meta"></span></div>
       <p class="sample-text" id="sample-text"></p>
       {% if not user %}
-      <p class="sample-cta">Want yours? <a href="#" onclick="openAuth('signup'); return false;">Sign up</a></p>
+      <p class="sample-cta">Want yours? <button type="button" class="auth-switch-btn" data-open-auth="signup">Sign up</button></p>
       {% endif %}
     </div>
   </div>

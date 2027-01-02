@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Quicksand:wght@400;500;600;700&display=swap');
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
 html{scroll-behavior:smooth;}
@@ -1924,3 +1923,47 @@ a{color:inherit;}
 .hero-sub,.hero-desc{animation:cg-rise .6s .3s ease both}
 .step-card,.mood-card,.sample-card{animation:cg-rise .6s .45s ease both}
 @media (prefers-reduced-motion:reduce){.logo-icon,.hero-pot-img,.hero-title,.hero-sub,.hero-desc,.step-card,.mood-card,.sample-card{animation:none}}
+
+/* ══════════ AUDIT FIXES (2027-01-02) ══════════
+   Contrast: white text on --rose (#C26D7A) was 3.64:1. Buttons that
+   carry white text now use --rose-deep (#9E4A58, 5.88:1); decorative
+   rose stays. Focus ring darkened too. */
+:root{--rose-btn:#9E4A58;--rose-btn-hover:#8A3E4C;}
+.nav-signup-btn,.signup-btn,.btn-primary,.btn-begin,.auth-submit,
+.cookie-accept,.btn-new-cook,.new-cook-btn,.btn-send,.check-badge{
+  background:var(--rose-btn);}
+.nav-signup-btn:hover,.signup-btn:hover,.btn-primary:hover,
+.btn-begin:hover:not(:disabled),.auth-submit:hover:not(:disabled),
+.cookie-accept:hover,.btn-new-cook:hover,.new-cook-btn:hover,
+.btn-send:hover:not(:disabled){background:var(--rose-btn-hover);}
+.msg-bubble.user-bubble{background:var(--rose-btn);border-color:var(--rose-btn);}
+:focus-visible{outline:3px solid var(--rose-deep);outline-offset:2px;}
+.mood-card:focus-visible{outline:3px solid var(--rose-deep);outline-offset:3px;}
+/* small pale labels darkened for contrast on cream */
+.card-num,.mood-mini .num,.history-section-label,.msg-time,
+.chat-disclaimer,.history-delete{color:#8A5A63;}
+.sample-name-input::placeholder,.search-input::placeholder,
+.search-history::placeholder,.chat-text-input::placeholder,
+.auth-field input::placeholder{color:#8A5A63;opacity:1;}
+/* screen-reader-only text (labels, chat h1) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+/* buttons that used to be placeholder links */
+.auth-switch-btn{background:none;border:none;padding:0;cursor:pointer;
+  color:var(--rose-deep);font:inherit;font-weight:700;text-decoration:underline;}
+.auth-switch-btn:hover{color:var(--rose-dark);}
+.footer-cookie-btn{background:none;border:none;padding:0;cursor:pointer;
+  color:var(--rose-deep);font:inherit;font-weight:700;letter-spacing:inherit;}
+.footer-cookie-btn:hover{color:var(--ink);}
+.sidebar-user-name{font-weight:700;color:var(--ink);}
+body.chat-page{overflow:hidden;height:100dvh;}
+.msg-text.waking{opacity:.85;font-size:.82em;}
+/* tap targets */
+.navbar-links a,.footer-links a,.footer-cookie-btn{display:inline-flex;
+  align-items:center;min-height:44px;}
+.nav-login-btn,.nav-signup-btn{min-height:44px;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;transition-duration:.01ms !important;}
+  html{scroll-behavior:auto;}
+}

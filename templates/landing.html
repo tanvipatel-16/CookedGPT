@@ -5,19 +5,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CookedGPT — The AI that destroys your emotional stability</title>
-<meta name="description" content="CookedGPT is an AI roast engine with six unhinged personalities. Pick a mood, set the roast intensity from mild to nuclear, try a sample roast, and sign up for a personalized cook.">
+<meta name="description" content="CookedGPT is an AI roast engine with six personalities. Pick a mood, set the heat from mild to nuclear, and try a free sample roast.">
 <link rel="canonical" href="https://cookedgpt.creativeinfo.store/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CookedGPT">
 <meta property="og:title" content="CookedGPT — The AI that destroys your emotional stability">
 <meta property="og:description" content="Six AI personalities. One roast intensity slider. Zero mercy. Try a sample roast, then sign up to get cooked properly.">
 <meta property="og:url" content="https://cookedgpt.creativeinfo.store/">
-<meta property="og:image" content="https://cookedgpt.creativeinfo.store/static/flame.svg">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cookedgpt.creativeinfo.store/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:title" content="CookedGPT — The AI that destroys your emotional stability">
 <meta name="twitter:description" content="Pick a mood, set the heat, and let the AI cook you.">
-<meta name="twitter:image" content="https://cookedgpt.creativeinfo.store/static/flame.svg">
+<meta name="twitter:image" content="https://cookedgpt.creativeinfo.store/og-image.jpg">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#C26D7A">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://cookedgpt.creativeinfo.store/#website","url":"https://cookedgpt.creativeinfo.store/","name":"CookedGPT","description":"AI roast engine with six personalities and four roast intensity levels."},{"@type":"WebApplication","name":"CookedGPT","url":"https://cookedgpt.creativeinfo.store/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","description":"Pick a mood \u2014 Diva, Savage, Sigma, Indian Parents, Pookie or Iced \u2014 set the roast intensity from mild to nuclear, and get cooked by AI.","creator":{"@type":"Person","name":"Tanvi Patel","url":"https://tanvi.creativeinfo.store/"}}]}</script>
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='flame.svg') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Quicksand:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body data-analytics="true">
@@ -46,7 +54,7 @@
   </div>
 
   <div class="hero-center">
-      <span class="hero-serving" style="font-family:'Space Mono',monospace;">NOW SERVING · V2.0</span>
+      <span class="hero-serving">NOW SERVING · V2.0</span>
     <h1 class="hero-title">COOKED<span class="purple">GPT</span></h1>
     <p class="hero-sub">THE AI THAT DESTROYS<br>YOUR <span class="pink">EMOTIONAL STABILITY</span></p>
     <p class="hero-desc">Pick a mood, set the heat, get cooked.</p>
@@ -58,7 +66,7 @@
     <div class="account-strip">
       {% if user %}
       <div class="profile-mini" id="profileMini">
-        <img src="{{ user.avatar or 'https://i.imgur.com/HeIi0wU.png' }}" alt="profile">
+        <img src="{{ user.avatar or url_for('static', filename='flame.svg') }}" alt="">
         <div class="profile-info">
           <span id="loggedUserName">{{ user.name or user.email.split('@')[0] }}</span>
           <small>Ready 🔥</small>
@@ -84,19 +92,19 @@
     </div>
   </div>
   <div class="moods-strip">
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">01</span><span class="emoji">👑</span><span class="name" style="font-family:'Space Mono',monospace;">DIVA</span><span class="mood-mini-desc">main-character energy</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">02</span><span class="emoji">🔥</span><span class="name" style="font-family:'Space Mono',monospace;">SAVAGE</span><span class="mood-mini-desc">no filter, no mercy</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">03</span><span class="emoji">😶</span><span class="name" style="font-family:'Space Mono',monospace;">SIGMA</span><span class="mood-mini-desc">cold &amp; unbothered</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">04</span><span class="emoji">🪔</span><span class="name" style="font-family:'Space Mono',monospace;">INDIAN PARENTS</span><span class="mood-mini-desc">log kya kahenge, beta</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">05</span><span class="emoji">🩷</span><span class="name" style="font-family:'Space Mono',monospace;">POOKIE</span><span class="mood-mini-desc">soft voice, sharp knife</span></a>
-    <a href="/moods" class="mood-mini"><span class="num" style="font-family:'Space Mono',monospace;">06</span><span class="emoji">🧊</span><span class="name" style="font-family:'Space Mono',monospace;">ICED</span><span class="mood-mini-desc">one calm sentence. done.</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">01</span><span class="emoji" aria-hidden="true">👑</span><span class="name">DIVA</span><span class="mood-mini-desc">main-character energy</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">02</span><span class="emoji" aria-hidden="true">🔥</span><span class="name">SAVAGE</span><span class="mood-mini-desc">no filter, no mercy</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">03</span><span class="emoji" aria-hidden="true">😶</span><span class="name">SIGMA</span><span class="mood-mini-desc">cold &amp; unbothered</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">04</span><span class="emoji" aria-hidden="true">🪔</span><span class="name">INDIAN PARENTS</span><span class="mood-mini-desc">log kya kahenge, beta</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">05</span><span class="emoji" aria-hidden="true">🩷</span><span class="name">POOKIE</span><span class="mood-mini-desc">soft voice, sharp knife</span></a>
+    <a href="/moods" class="mood-mini"><span class="num">06</span><span class="emoji" aria-hidden="true">🧊</span><span class="name">ICED</span><span class="mood-mini-desc">one calm sentence. done.</span></a>
   </div>
 </section>
 
 <div class="manifesto" id="manifesto">
   <h3 class="manifesto-title">We didn't build a chatbot.<br>We built a <span class="amber">flame</span> that talks back.</h3>
   <div class="manifesto-cta">
-    <a href="/moods" class="btn-primary" style="border-radius:12px;">OPEN YOUR MIND <span class="fire">🔥</span></a>
+    <a href="/moods" class="btn-primary">OPEN YOUR MIND <span class="fire">🔥</span></a>
   </div>
 </div>
 

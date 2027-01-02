@@ -61,7 +61,7 @@ class SecurityTests(unittest.TestCase):
 
     # ── pages still work ──────────────────────────────────────────
     def test_public_pages_200(self):
-        for path in ("/", "/moods", "/privacy", "/terms", "/health"):
+        for path in ("/", "/moods", "/contact", "/privacy", "/terms", "/health", "/og-image.jpg", "/robots.txt", "/sitemap.xml"):
             self.assertEqual(self.client.get(path).status_code, 200, path)
 
     def test_404(self):
@@ -76,6 +76,8 @@ class SecurityTests(unittest.TestCase):
         self.assertIn("object-src 'none'", csp)
         self.assertIn("https://www.googletagmanager.com", csp)
         self.assertIn("https://fonts.googleapis.com", csp)
+        self.assertNotIn("unsafe-inline", csp)
+        self.assertNotIn("unsafe-eval", csp)
         self.assertEqual(h.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(h.get("X-Frame-Options"), "DENY")
         self.assertEqual(h.get("Referrer-Policy"), "strict-origin-when-cross-origin")
@@ -169,7 +171,7 @@ class SecurityTests(unittest.TestCase):
         resp = self.client.get("/chat?session_id=1;alert(31337)//")
         self.assertEqual(resp.status_code, 200)
         self.assertNotIn(b"alert(31337)", resp.data)
-        self.assertIn(b"COOKED_SESSION_ID = null", resp.data)
+        self.assertIn(b'data-session-id=""', resp.data)
 
     def test_user_name_escaped_in_chat_page(self):
         self.login_session()

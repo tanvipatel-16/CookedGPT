@@ -5,13 +5,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CookedGPT — Chat</title>
-<meta name="description" content="Your CookedGPT roast conversation.">
+<meta name="description" content="Your CookedGPT roast conversation — pick a mood, set the heat, and chat with the AI personality you chose.">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='flame.svg') }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Quicksand:wght@400;500;600;700&amp;display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-<style>body{overflow:hidden;height:100dvh;}</style>
 </head>
-<body class="chat-page" data-analytics="true">
+<body class="chat-page" data-analytics="true" data-user-name="{{ (user.name or user.email.split('@')[0])|e }}" data-user-email="{{ user.email|e }}" data-user-avatar="{{ (user.avatar or '')|e }}" data-mood="{{ mood|e }}" data-intensity="{{ intensity }}" data-session-id="{{ active_session_id or '' }}">
 
 <div class="chat-layout">
 
@@ -21,21 +23,22 @@
     <div class="sidebar-logo">
       <div class="logo-icon">C</div>
       <span>COOKEDGPT</span>
-      <button class="sidebar-close-btn" id="sidebarClose">✕</button>
+      <button type="button" class="sidebar-close-btn" id="sidebarClose" aria-label="Close sidebar">✕</button>
     </div>
 
     <div class="sidebar-profile">
-      <img src="{{ user.avatar or 'https://i.imgur.com/HeIi0wU.png' }}" alt="Your profile picture" id="userPhoto">
+      <img src="{{ user.avatar or url_for('static', filename='flame.svg') }}" alt="Your profile picture" id="userPhoto">
       <div>
-        <h4 id="userName">{{ user.name or user.email.split('@')[0] }}</h4>
+        <p class="sidebar-user-name" id="userName">{{ user.name or user.email.split('@')[0] }}</p>
         <p>emotionally unstable</p>
       </div>
     </div>
 
-    <button id="newChat" class="new-cook-btn">+ New Cook</button>
+    <button type="button" id="newChat" class="new-cook-btn">+ New Cook</button>
 
     <div class="search-wrap">
-      <input type="text" placeholder="Search chats..." class="search-history" id="searchHistory" maxlength="100">
+      <label class="sr-only" for="searchHistory">Search chats</label>
+      <input type="search" placeholder="Search chats..." class="search-history" id="searchHistory" maxlength="100">
     </div>
 
     <div class="chat-history-list" id="chatHistory">
@@ -46,7 +49,7 @@
     <a href="/logout" class="logout-btn">Logout</a>
     <button type="button" id="deleteAccountBtn" class="delete-account-btn">Delete account</button>
     <div id="deleteAccountPanel" class="delete-account-panel hidden" role="alertdialog" aria-labelledby="deleteAccountTitle" aria-describedby="deleteAccountWarning">
-      <h4 id="deleteAccountTitle">Delete your account?</h4>
+      <h2 id="deleteAccountTitle">Delete your account?</h2>
       {% if user and user.password_hash %}
       <p id="deleteAccountWarning">This permanently deletes your account and <strong>all</strong> your chats. It cannot be undone. Enter your password to confirm.</p>
       <label for="deleteAccountPassword">Password</label>
@@ -67,9 +70,10 @@
 
   <!-- MAIN CHAT -->
   <main class="chat-main">
+    <h1 class="sr-only">CookedGPT chat</h1>
     <div class="chat-topbar">
       <div class="topbar-left">
-        <button class="btn-sidebar-toggle" id="sidebar-toggle">☰</button>
+        <button type="button" class="btn-sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar" aria-expanded="true" aria-controls="sidebar">☰</button>
         <div class="active-persona">
           <span class="active-persona-emoji" id="active-emoji">🔥</span>
           <div>
@@ -86,7 +90,7 @@
     <div class="chat-messages" id="chat-messages">
       <div class="session-header">
         <div class="session-emoji" id="session-emoji">🔥</div>
-        <div class="session-label" style="font-family:'Space Mono',monospace;">
+        <div class="session-label">
           SESSION · <span class="purple" id="session-name">SAVAGE</span> · <span class="purple" id="session-heat">7/10</span>
         </div>
         <div class="session-sub">Say anything.</div>
@@ -95,62 +99,37 @@
         <div class="msg-avatar" id="intro-avatar">🔥</div>
         <div class="msg-bubble">
           <p class="msg-text" id="intro-msg">Ready when you are.</p>
-          <p class="msg-time" style="font-family:'Space Mono',monospace;">JUST NOW</p>
+          <p class="msg-time">JUST NOW</p>
         </div>
       </div>
     </div>
 
     <div class="chat-input-area">
       <div class="quick-prompts">
-        <button class="quick-btn">Roast my Spotify</button>
-        <button class="quick-btn">Be brutally honest</button>
-        <button class="quick-btn">What's my biggest flaw?</button>
-        <button class="quick-btn">Rate my life choices</button>
+        <button type="button" class="quick-btn">Roast my Spotify</button>
+        <button type="button" class="quick-btn">Be brutally honest</button>
+        <button type="button" class="quick-btn">What's my biggest flaw?</button>
+        <button type="button" class="quick-btn">Rate my life choices</button>
       </div>
       <div class="input-box">
+        <label class="sr-only" for="chat-input">Your message</label>
         <input type="text" class="chat-text-input" id="chat-input" placeholder="spill the drama..." autocomplete="off" enterkeyhint="send" maxlength="1000">
-        <button class="btn-send" id="send-btn">➤</button>
-        <button class="btn-mic" id="mic-btn" type="button" title="Voice input">
+        <button type="button" class="btn-send" id="send-btn" aria-label="Send message">➤</button>
+        <button class="btn-mic" id="mic-btn" type="button" aria-label="Voice input">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
             <path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm6.364 9.364a.75.75 0 0 1 .75.75 7 7 0 0 1-14 0 .75.75 0 0 1 1.5 0 5.5 5.5 0 0 0 11 0 .75.75 0 0 1 .75-.75zM11.25 19.5v2.25a.75.75 0 0 0 1.5 0V19.5a.75.75 0 0 0-1.5 0z"/>
           </svg>
         </button>
       </div>
-      <div class="chat-disclaimer" style="font-family:'Space Mono',monospace;">✦ COOKEDGPT MAY PRODUCE DEVASTATINGLY ACCURATE OUTPUT</div>
+      <div class="chat-disclaimer">✦ COOKEDGPT MAY PRODUCE DEVASTATINGLY ACCURATE OUTPUT</div>
     </div>
   </main>
 </div>
 
 <!-- TOAST -->
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="{{ url_for('static', filename='chat-init.js') }}"></script>
 <script src="{{ url_for('static', filename='script.js') }}"></script>
-<script>
-// Pass server data to JS
-window.COOKED_USER = {
-  name: {{ (user.name or user.email.split('@')[0])|tojson }},
-  email: {{ user.email|tojson }},
-  avatar: {{ (user.avatar or '')|tojson }}
-};
-window.COOKED_MOOD = {{ mood|tojson }};
-window.COOKED_INTENSITY = {{ intensity|tojson }};
-window.COOKED_SESSION_ID = {{ active_session_id|tojson }};
-
-// Re-check authentication when page is shown (handles Back button / BFCache restore after logout)
-window.addEventListener('pageshow', function(event) {
-  if (event.persisted) {
-    fetch('/auth/status')
-      .then(function(res) { return res.json(); })
-      .then(function(data) {
-        if (!data || !data.logged_in) {
-          window.location.replace('/?auth=required');
-        }
-      })
-      .catch(function() {
-        window.location.replace('/?auth=required');
-      });
-  }
-});
-</script>
 </body>
 </html>

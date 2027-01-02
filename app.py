@@ -7,7 +7,7 @@ import logging
 import time
 import tempfile
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, Response, render_template, request, jsonify, session, redirect, url_for
 from werkzeug.exceptions import HTTPException
 from flask_session import Session
 from werkzeug.security import check_password_hash
@@ -187,16 +187,17 @@ def _after_request(response):
         request.method, request.path, response.status_code, elapsed_ms
     )
     # Prevent caching of sensitive pages, auth routes, and chat endpoints so Back button / BFCache never exposes protected content
-    # Security headers on every response. CSP allows exactly what the
-    # site uses: inline script/style (templates + onclick handlers),
-    # Google Fonts, GA after consent, and https avatars (Google/Imgur).
+    # Security headers on every response. No 'unsafe-inline': all
+    # scripts/styles are external files. CSP allows exactly what the
+    # site uses: Google Fonts, GA after consent, Google avatars.
     csp = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; "
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "script-src 'self' https://www.googletagmanager.com; "
+        "style-src 'self' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data: https:; "
-        "connect-src 'self' https://www.googletagmanager.com "
+        "img-src 'self' data: https://*.googleusercontent.com; "
+        "connect-src 'self' https://fonts.googleapis.com "
+        "https://www.googletagmanager.com "
         "https://www.google-analytics.com https://region1.google-analytics.com "
         "https://analytics.google.com; "
         "media-src 'self'; object-src 'none'; base-uri 'self'; "
@@ -290,6 +291,25 @@ def login_required_json():
 def health():
     return jsonify({"status": "ok", "service": "cookedgpt"}), 200
 
+
+# ── SEO ──────────────────────────────────────────────────────────────
+@app.route("/robots.txt")
+def robots_txt():
+    body = ("User-agent: *\nAllow: /\nDisallow: /chat\nDisallow: /auth/\n"
+            "Disallow: /account/\nDisallow: /login\nDisallow: /signup\n\n"
+            "Sitemap: https://cookedgpt.creativeinfo.store/sitemap.xml\n")
+    return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    urls = [("/", "1.0"), ("/moods", "0.8"), ("/contact", "0.3"), ("/privacy", "0.3"), ("/terms", "0.3")]
+    items = "".join(
+        f"  <url><loc>https://cookedgpt.creativeinfo.store{u}</loc>"
+        f"<changefreq>weekly</changefreq><priority>{p}</priority></url>\n" for u, p in urls)
+    body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + items + "</urlset>\n")
+    return body, 200, {"Content-Type": "application/xml; charset=utf-8"}
+
 # ── STATIC PAGES ────────────────────────────────────────────────────
 @app.route("/")
 def landing():
@@ -300,6 +320,17 @@ def landing():
 def moods():
     user = current_user()
     return render_template("index.html", user=user)
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html", user=current_user())
+
+@app.route("/og-image.jpg")
+def og_image():
+    from og_image import OG_IMAGE_JPEG
+    resp = Response(OG_IMAGE_JPEG, mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
 
 @app.route("/privacy")
 def privacy():
